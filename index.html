@@ -3,10 +3,10 @@
 
   <title>Weiliang Tang's Homepage</title>
   
-  <meta name="author" content="Meirui Jiang">
+  <meta name="author" content="Weiliang Tang">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   
-  <link rel="stylesheet" type="text/css" href="stylesheet.css">
+  <link rel="stylesheet" type="text/css" href="stylesheet.css?v=11">
 </head>
 
 <body>
@@ -16,14 +16,14 @@
         <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
           <tr style="padding:0px">
             <td style="padding:2.5%;width:40%;max-width:40%">
-              <a href="images/weiliang_tang.JPG", target="_blank"><img style="width:100%;max-width:100%" alt="profile photo" src="images/weiliang_tang.JPG" class="hoverZoomLink"></a>
+              <a href="images/weiliang_tang.JPG", target="_blank"><img style="width:100%;max-width:100%" alt="profile photo" src="images/research/weiliang-tang-profile.webp" decoding="async" fetchpriority="high" class="hoverZoomLink"></a>
             </td>
             <td style="padding:2.5%;width:63%;vertical-align:middle">
               <p style="text-align:left; display: flex; align-items: center;" >
                 <name style="font-size: 48px;">Weiliang Tang </name>
               </p>
               <!-- <p style="font-size: 24px; color: red;">(Website Under Construction)</p> -->
-              <p style="line-height: 1.8em;">Ph.D Student
+              <p style="line-height: 1.8em;">Ph.D. Candidate
                 <br>
                 Department of ​Computer Science and Engineering
                 <br>
@@ -54,16 +54,14 @@
               </b>
               </p>
               <p>
-                I am a final year Ph.D student in <a href="http://www.cse.cuhk.edu.hk/", target="_blank">Department of Computer Science and Engineering (CSE)</a>, <a href="https://www.cuhk.edu.hk/english/", target="_blank">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/", target="_blank">Prof. Chi-Wing Fu</a>. Previously, I received the B. Eng. degree from <a href="https://cuhk.edu.hk/", target="_blank">The Chinese University of Hong Kong (CUHK)</a> in 2021.
+                I am a final-year Ph.D. candidate in the <a href="http://www.cse.cuhk.edu.hk/" target="_blank">Department of Computer Science and Engineering (CSE)</a> at <a href="https://www.cuhk.edu.hk/english/" target="_blank">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/" target="_blank">Prof. Chi-Wing Fu</a>. Previously, I was a Visiting Scholar at the Mechanical Systems Control Lab, UC Berkeley (hosted by Prof. Masayoshi Tomizuka, Jul. 2024 – Jan. 2025), and received my bachelor's degree from <a href="https://cuhk.edu.hk/" target="_blank">CUHK</a> in 2021.
               </p>
               <p>
-                <!-- My research interest lies in AI (with explainability, privacy and generalizability) for healthcare, aiming to promote the applicability of AI research. Recently I focus on federated learning. -->
-                <!-- My research interest lies in machine learning with applications for medical image analysis. I aim to promote the applicability (regarding robustness, effiency, generalizability, reliability and privacy) of AI research for healthcare. Recently I focus on federated learning. -->
-                My research focuses on Embodiment AI toward two goals:<br>
-                (1) <strong>language-directed robot manipulation that generalizes across tasks, robots, objects, and scenarios</strong>;<br>
-                (2) <strong>accurate, robust dexterous manipulation on high-DoF platforms such as humanoids</strong>.
+                My research focuses on <strong>Embodied AI</strong> along two core directions:<br>
+                (1) <strong>Scalable VLA Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale data synthesis for pre-training, self-evolving simulation post-training, and real-world RL post-training, validated on high-DoF platforms such as <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
+                (2) <strong>Agentic Embodied Systems (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop embodied agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>).
                 <br><br>
-                The long-term aim is to build systems like the dummy or JARVIS from <em>Iron Man</em>. Previously, I have extensive experience in 3D computer vision, autonomous driving, and few-shot learning.
+                My long-term vision is to build general-purpose embodied intelligence—like Dummy and JARVIS from <em>Iron Man</em>. Previously, I also worked extensively on 3D computer vision, autonomous driving, and few-shot learning.
               </p>
             </td>
           </tr>
@@ -83,30 +81,191 @@
         </tbody></table> -->
     
         
-        <heading style="font-size: 32px;">Publications</heading>
-        <table class="paper-container"><tbody>
-          <br><br>
-          <em style="padding-left: 3%;">* denotes the co-first author and <sup>&dagger;</sup> denotes the corresponding author.</em>
-          <!-- Paper item -->
-          <tr>
+        <section class="research" aria-labelledby="research-title">
+          <h2 id="research-title">Research</h2>
+          <div class="research-tabs" hidden>
+            <button type="button" id="tab-humanoids" aria-controls="panel-humanoids">Scalable Post-Training with Humanoids</button>
+<button type="button" id="tab-embodied-agents" aria-controls="panel-embodied-agents">Agentic Embodied Systems</button>
+<button type="button" id="tab-world-model" aria-controls="panel-world-model">World Models &amp; VLA</button>
+<button type="button" id="tab-simulation" aria-controls="panel-simulation">Pre-Training &amp; Simulation</button>
+<button type="button" id="tab-other" aria-controls="panel-other">3D Vision &amp; Few-Shot</button>
+          </div>
+          <section id="panel-humanoids" class="research-panel">
+  <h3 class="research-category">Scalable Post-Training with Humanoids</h3>
+  <p class="research-description">Scalable real-world and simulation post-training pipelines for robotic policies, validated on 76-DoF dual-dexterous-hand humanoids.</p>
+  <table class="paper-container"><tbody>
+<tr>
             <td class="paper-item-img">
-              <img src="images/papers/VLA-VLM.png" alt="STAMP-Manip teaser" width="100%" height="">
+              <video class="research-preview" aria-label="ROVE video preview" data-poster="images/research/rove.jpg" data-src="images/research/rove-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+            </td>
+            <td width="55%" valign="middle">
+              <p style="line-height: 1.8em;">
+              <papertitle style="font-size: 22px;">ROVE: Unlocking Human Interventions for Humanoid Manipulation via Reinforcement Learning</papertitle>
+              <br>
+              Wei Xiao*, <strong>Weiliang Tang</strong>*, Yuying Ge<sup>&dagger;</sup>, Hui Zhou, Yao Mu, Li Zhang, Yixiao Ge
+              <br>
+              <em>CoRL 2026 submission &middot; arXiv, 2026.</em>
+              <br>
+              [<a href="https://arxiv.org/pdf/2606.17011",  target="_blank">paper</a>] [<a href="https://xpeng-robotics.github.io/rove",  target="_blank">project</a>]
+              <p><a href="images/papers/rove.mp4">Full video</a></p>
+            </p>
+            </td>
+          </tr>
+<tr class="research-project vla-project">
+  <td colspan="2">
+    <h3>Whole-Body Dexterous VLA Post-Training via Self-Evolving Data Synthesis</h3>
+    <p><em>Submitted to CVPR 2027 (Co-first author).</em> Scalable simulation post-training bootstrapping from a single seed demonstration via self-evolving, failure-guided trajectory synthesis—raising six-task average success from 38.3% to 51.2% at 1.3x human-teleoperation throughput and 28–94x lower cost.</p>
+    <div class="gallery-bar">
+      <h4>Real-robot and simulation rollouts <span class="gallery-hint">&middot; TBA (available after Jan. 1, 2027) &middot; Drag or scroll horizontally</span></h4>
+      <div class="gallery-controls" aria-label="Rollout gallery navigation">
+        <button type="button" class="gallery-btn" data-dir="-1" aria-label="Scroll left">&larr;</button>
+        <button type="button" class="gallery-btn" data-dir="1" aria-label="Scroll right">&rarr;</button>
+      </div>
+    </div>
+    <div class="vla-demos" tabindex="0" aria-label="Real-robot and simulation rollouts gallery">
+    <figure>
+      <img src="images/research/vla-real-charger-extraction.jpg?v=tba2" alt="Charger extraction on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <figcaption>Charger extraction (Real robot · TBA)</figcaption>
+    </figure>
+    <figure>
+      <img src="images/research/vla-real-block-disassembly.jpg?v=tba2" alt="Block disassembly on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <figcaption>Block disassembly (Real robot · TBA)</figcaption>
+    </figure>
+    <figure>
+      <img src="images/research/vla-real-door-opening.jpg?v=tba2" alt="Door opening on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <figcaption>Door opening (Real robot · TBA)</figcaption>
+    </figure>
+    <figure class="vla-sim-card">
+      <img src="images/research/vla-post-training.jpg?v=tba2" alt="Six simulated task rollouts (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <figcaption>Simulation (6 tasks · TBA)</figcaption>
+    </figure>
+    </div>
+    <p><em>Full supplementary video: TBA (available after Jan. 1, 2027)</em></p>
+  </td>
+</tr>
+</tbody></table>
+</section>
+<section id="panel-embodied-agents" class="research-panel">
+  <h3 class="research-category">Agentic Embodied Systems</h3>
+  <p class="research-description">Early pioneer since the 2024 GPT-4o era—from one of the earliest closed-loop embodied agents (GeoManip, built in 2024) to &lt;10s compositional spatial reasoning (SEAM) and multi-turn GRPO post-training (ReasonManip).</p>
+  <table class="paper-container"><tbody>
+<tr>
+              <td class="paper-item-img">
+                <video class="research-preview" aria-label="GeoManip video preview" data-poster="images/research/geomanip.jpg" data-src="images/research/geomanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+              </td>
+              <td width="55%" valign="middle">
+                <p style="line-height: 1.8em;">
+                <papertitle style="font-size: 22px;">GeoManip: Geometric Constraints as General Interfaces for Robot Manipulation</papertitle>
+                <br>
+                <strong>Weiliang Tang</strong>, Jiahui Pan, Yun-Hui Liu, Masayoshi Tomizuka, Li Erran Li, Chi-Wing Fu<sup>&dagger;</sup>, Mingyu Ding
+                <br>
+                <em>Built in 2024 (GPT-4o era) | Preprint: Jan. 2025 | Accepted by International Conference on Intelligent Robots and Systems (<b>IROS</b>), 2026.</em>
+                <br>
+                [<a href="https://arxiv.org/abs/2501.09783",  target="_blank">paper</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>]
+                <p><a href="videos/geoconst_publication_video.mp4">Full video</a></p>
+              </p>
+              </td>
+            </tr>
+<tr>
+            <td class="paper-item-img">
+              <video class="research-preview" aria-label="Rethinking / SEAM video preview" data-poster="images/research/seam.jpg" data-src="images/research/seam-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+            </td>
+            <td width="55%" valign="middle">
+              <p style="line-height: 1.8em;">
+              <papertitle style="font-size: 22px;">Rethinking Intermediate Representation for VLM-based Robot Manipulation</papertitle>
+              <br>
+              <strong>Weiliang Tang</strong>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu<sup>&dagger;</sup>
+              <br>
+              <em>Accepted by Conference on Computer Vision and Pattern Recognition, (<b>CVPR</b>), 2026.</em>
+              <br>
+              [<a href="https://arxiv.org/pdf/2511.19315",  target="_blank">paper</a>] [<a href="https://cuhkwilliam.github.io/seam/" target="_blank" rel="noopener">project</a>] 
+              <p><a href="./videos/rethinking.mp4">Full video</a></p>
+            </p>
+            </td>
+          </tr>
+<tr>
+            <td class="paper-item-img">
+              <video class="research-preview" aria-label="ReasonManip video preview" data-poster="images/research/reasonmanip.jpg" data-src="images/research/reasonmanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+            </td>
+            <td width="55%" valign="middle">
+              <p style="line-height: 1.8em;">
+              <papertitle style="font-size: 22px;">Incentivizing Multimodal Reasoning in Large Models for Direct Robot Manipulation</papertitle>
+              <br>
+              <strong>Weiliang Tang</strong>*, Dong Jing*, Jia-Hui Pan, Zhiwu Lu, Yun-Hui Liu, Li Erran Li, Mingyu Ding, Chi-Wing Fu<sup>&dagger;</sup>
+              <br>
+              <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
+              <br>
+              [<a href="https://arxiv.org/pdf/2505.12744",  target="_blank">paper</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>] 
+              <p><a href="images/papers/reasonmanip.mp4">Full video</a></p>
+              <p><a href="#panel-simulation">iOS App demos</a></p>
+            </p>
+            </td>
+          </tr>
+<tr>
+            <td class="paper-item-img">
+              <video class="research-preview" aria-label="STAMP-Manip video preview" data-poster="images/research/stamp.jpg" data-src="images/research/stamp-preview.mp4?v=3" muted loop playsinline preload="none"></video>
             </td>
             <td width="55%" valign="middle">
               <p style="line-height: 1.8em;">
               <papertitle style="font-size: 22px;">STAMP-Manip: A Hybrid Framework with Spatiotemporal Alignment and Monitoring Protocol for Robotic Manipulation</papertitle>
               <br>
               Gang Wang, Youpeng Wen, <strong>Weiliang Tang</strong>, Hefeng Zhan, Wei Chen, Xieyuanli Chen, Yun-Hui Liu<sup>&dagger;</sup>
-              <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                  <source src="images/papers/VLA-VLM.mp4" type="video/mp4">
-              </video></p>
+              <p><a href="images/papers/VLA-VLM.mp4">Full video</a></p>
             </p>
             </td>
           </tr>
-          <!-- Paper item -->
-          <tr>
+</tbody></table>
+</section>
+<section id="panel-world-model" class="research-panel">
+  <h3 class="research-category">World Models &amp; VLA</h3>
+  <p class="research-description">Unified video-action world models, object-part scene flow, latent motion tokens, and multi-horizon action chunking.</p>
+  <table class="paper-container"><tbody>
+<tr class="research-project">
+  <td class="paper-item-img"><video class="research-preview" aria-label="Next-frame prediction video preview" data-poster="images/research/world-model.jpg" data-src="images/research/world-model-preview.mp4?v=3" muted loop playsinline preload="none"></video></td>
+  <td><h3>Next-Frame Prediction for Action Generation</h3><p>A mixture-of-experts model unifies visual understanding, future-frame prediction, and action generation.</p></td>
+</tr>
+<tr>
+                <td class="paper-item-img">
+                  <video class="research-preview" aria-label="Object-part scene flow video preview" data-poster="images/research/scene-flow.jpg" data-src="images/research/scene-flow-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                  <papertitle style="font-size: 22px;">Embodiment-Agnostic Action Planning via Object-Part Scene Flow
+                  </papertitle>
+                  <br>
+                  <strong>Weiliang Tang</strong>, Jia-Hui Pan, Wei Zhan, Jianshu Zhou, Huaxiu Yao, Yun-Hui Liu, Masayoshi Tomizuka, Mingyu Ding<sup>&dagger;</sup>, and Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Accepted by International Conference on Robotics and Automation, (<b>ICRA</b>), 2025.</em>
+                  <br>
+                  [<a href="https://www.arxiv.org/pdf/2409.10032",  target="_blank">paper</a>] 
+                  [<a href="https://github.com/CUHKWilliam/EmbodiedAgnosticPlanner",  target="_blank">code</a>] 
+                  <p><a href="videos/embodi-agnostic_publication_video.mp4">Full video</a></p>
+                </p>
+                </td>
+            </tr>
+<tr>
+              <td class="paper-item-img">
+                <video class="research-preview" aria-label="Moto real-robot demos: pick and place, laptop closing, and disassembly" data-poster="images/research/moto.jpg?v=9" data-src="images/research/moto-preview.mp4?v=9" muted loop playsinline preload="none"></video>
+              </td>
+              <td width="55%" valign="middle">
+                <p style="line-height: 1.8em;">
+                <papertitle style="font-size: 22px;">Moto: Latent Motion Token as the Bridging Language for Robot Manipulation
+                </papertitle>
+                <br>
+                Yi Chen, Yuying Ge, <strong>Weiliang Tang</strong>, Yizhuo Li, Yixiao Ge, Mingyu Ding, Ying Shan, Xihui Liu<sup>&dagger;</sup>
+                <br>
+                <em>Accepted by International Conference on Computer Vision (<b>ICCV</b>), 2025 (<b>Oral</b>).</em>
+                <br>
+                [<a href="https://arxiv.org/pdf/2412.04445",  target="_blank">paper</a>] 
+                [<a href="https://github.com/TencentARC/Moto",  target="_blank">code</a>] [<a href="https://chenyi99.github.io/moto/">project and demos</a>]
+                <p>Real-robot demos: pick and place, laptop closing, and disassembly.</p>
+                <p><img src="images/papers/moto_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+              </p>
+              </td>
+          </tr>
+<tr>
             <td class="paper-item-img">
-              <img src="images/papers/mixture-of-horizon.png" alt="clean-usnob" width="100%" height="">
+              <img src="images/papers/mixture-of-horizon.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
             </td>
             <td width="55%" valign="middle">
               <p style="line-height: 1.8em;">
@@ -119,13 +278,13 @@
               [<a href="https://arxiv.org/pdf/2511.19433",  target="_blank">paper</a>] [<a href="https://timsty1.github.io/moh/",  target="_blank">project</a>]
               <p style="margin:8px 0 4px 0;"><em>Real-world demos (π₀+MoH) (4x speed):</em></p>
               <p style="100%">
-                  <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
+                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
                       <source src="images/papers/records_moh/RealWorld_videos/pour_milk/pi0gate/00_success.mp4" type="video/mp4">
                   </video>
-                  <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
+                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
                       <source src="images/papers/records_moh/RealWorld_videos/put_bread_into_bowl/pi0gate/00_success.mp4" type="video/mp4">
                   </video>
-                  <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
+                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
                       <source src="images/papers/records_moh/RealWorld_videos/put_pen_in_drawer_and_close_the_drawer/pi0gate/01_success.mp4" type="video/mp4">
                   </video>
               </p>
@@ -137,250 +296,65 @@
             </p>
             </td>
           </tr>
-          <!-- Paper item -->
-          <tr>
-            <td class="paper-item-img">
-              <img src="images/papers/rove.png" alt="clean-usnob" width="100%" height="">
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">ROVE: Unlocking Human Interventions for Humanoid Manipulation via Reinforcement Learning</papertitle>
-              <br>
-              Wei Xiao*, <strong>Weiliang Tang</strong>*, Yuying Ge<sup>&dagger;</sup>, Hui Zhou, Yao Mu, Li Zhang, Yixiao Ge
-              <br>
-              <em>Submited to Arxiv, 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2606.17011",  target="_blank">paper</a>] [<a href="https://xpeng-robotics.github.io/rove",  target="_blank">project</a>]
-              <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                  <source src="images/papers/rove.mp4" type="video/mp4">
-              </video></p>
-            </p>
-            </td>
-          </tr>
-          <!-- Paper item -->
-          <tr>
-            <td class="paper-item-img">
-              <img src="images/papers/rethinking_teaser.png" alt="clean-usnob" width="100%" height="">
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">Rethinking Intermediate Representation for VLM-based Robot Manipulation</papertitle>
-              <br>
-              <strong>Weiliang Tang</strong>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu<sup>&dagger;</sup>
-              <br>
-              <em>Accepted by Conference on Computer Vision and Pattern Recognition, (<b>CVPR</b>), 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2511.19315",  target="_blank">paper</a>] 
-              <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                  <source src="./videos/rethinking.mp4" type="video/mp4">
-              </video></p>
-            </p>
-            </td>
-          </tr>   
-          <!-- Paper item -->
-          <tr>
-            <td class="paper-item-img">
-              <img src="images/papers/reasonmanip_teaser.png" alt="clean-usnob" width="100%" height="">
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">Incentivizing Multimodal Reasoning in Large Models for Direct Robot Manipulation</papertitle>
-              <br>
-              <strong>Weiliang Tang</strong>*, Dong Jing*, Jia-Hui Pan, Zhiwu Lu, Yun-Hui Liu, Li Erran Li, Mingyu Ding, Chi-Wing Fu<sup>&dagger;</sup>, Mingyu Ding
-              <br>
-              <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2505.12744",  target="_blank">paper</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>] 
-              <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                  <source src="images/papers/reasonmanip.mp4" type="video/mp4">
-              </video></p>
-              <p style="100%"><video controls playsinline=" " autoplay=" " loop=" " preload=" " muted="true" style="height: 320px; width: auto; display: block; object-fit: contain;">
-                  <source src="images/papers/virtual_iphone_demo.mp4" type="video/mp4">
-              </video>
-              <br>
-              <em style="font-size: 14px;">Virtual iPhone demo (work with Yibin Liu (Leo)).</em>
-              </p>
-            </p>
-            </td>
-          </tr>   
-          <!-- Paper item -->
-            <tr>
-              <td class="paper-item-img">
-                <img src="images/papers/teaser_my.png" alt="clean-usnob" width="100%" height="">
-              </td>
-              <td width="55%" valign="middle">
-                <p style="line-height: 1.8em;">
-                <papertitle style="font-size: 22px;">Geometric Constraints as General Interface for Robotic Manipulations</papertitle>
-                <br>
-                <strong>Weiliang Tang</strong>, Jiahui Pan, Yun-Hui Liu, Masayoshi Tomizuka, Li Erran Li, Chi-Wing Fu<sup>&dagger;</sup>, Mingyu Ding
-                <br>
-                <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
-                <br>
-                [<a href="https://arxiv.org/abs/2501.09783",  target="_blank">paper</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>] 
-                <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                    <source src="videos/geoconst_publication_video.mp4" type="video/mp4">
-                </video></p>
-              </p>
-              </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
+</tbody></table>
+</section>
+<section id="panel-simulation" class="research-panel">
+  <h3 class="research-category">VLA Pre-Training &amp; Simulation</h3>
+  <p class="research-description">Scalable synthetic data generation for VLA pre-training (200 episodes/hour on 8x RTX 5090), 76-DoF humanoid simulation, and mobile interfaces for robot interaction.</p>
+  <table class="paper-container"><tbody>
+<tr class="research-project simulation-project">
+  <td>
+    <h3>iOS App for Robot Interaction</h3>
+    <p>Two demos show the AR interface on an iPhone and text-driven robot control in the iPhone simulator. Developed with Yibin Liu (Leo).</p>
+    <div class="ios-demos">
+      <figure>
+        <video class="research-preview" aria-label="iOS app AR demo on a physical iPhone" data-poster="images/research/ios-ar.jpg" data-src="images/research/ios-ar.mp4" muted loop playsinline preload="none"></video>
+        <figcaption>AR on iPhone</figcaption>
+      </figure>
+      <figure>
+        <video class="research-preview" aria-label="iOS app demo in the iPhone simulator" data-poster="images/research/ios-simulator.jpg" data-src="images/research/ios-simulator.mp4" muted loop playsinline preload="none"></video>
+        <figcaption>iPhone simulator</figcaption>
+      </figure>
+    </div>
+  </td>
+</tr>
+<tr class="research-project simulation-project">
+  <td><h3>Scalable Data Synthesis &amp; 76-DoF Humanoid Simulation Pipeline</h3>
+    <p>Built an Isaac Sim &harr; Unreal Engine pipeline for large-scale loco-dexterous data synthesis for VLA pre-training (200 episodes/hour on 8x RTX 5090), agent-driven real-to-sim asset generation (&lt;10 min), 76-DoF whole-body &amp; dexterous-hand teleoperation, and closed-loop VLA evaluation.</p>
+    <div class="gallery-bar">
+      <p class="simulation-view-label">Whole-body teleoperation and task planning demos &middot; TBA (available after Jan. 1, 2027) &middot; Drag or scroll horizontally</p>
+      <div class="gallery-controls" aria-label="Simulation gallery navigation">
+        <button type="button" class="gallery-btn" data-dir="-1" aria-label="Scroll left">&larr;</button>
+        <button type="button" class="gallery-btn" data-dir="1" aria-label="Scroll right">&rarr;</button>
+      </div>
+    </div>
+    <div class="simulation-demos" tabindex="0" aria-label="76-DoF Humanoid Simulation Gallery">
+      <figure>
+        <img src="images/research/humanoid-simulation.jpg?v=tba2" alt="Bottle-cap manipulation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+        <figcaption>Bottle-cap manipulation (TBA)</figcaption>
+      </figure>
+      <figure>
+        <img src="images/research/teleop-trash.jpg?v=tba2" alt="Trash-bin interaction (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+        <figcaption>Trash-bin interaction (TBA)</figcaption>
+      </figure>
+      <figure>
+        <img src="images/research/teleop-coffee.jpg?v=tba2" alt="Coffee machine operation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+        <figcaption>Coffee machine operation (TBA)</figcaption>
+      </figure>
+      <figure>
+        <img src="images/research/park-walk.jpg?v=tba2" alt="Walking in a park (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+        <figcaption>Walking in a park (TBA)</figcaption>
+      </figure>
+      <figure>
+        <img src="images/research/banana.jpg?v=tba2" alt="Banana manipulation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+        <figcaption>Banana manipulation (TBA)</figcaption>
+      </figure>
+    </div>
+  </td>
+</tr>
+  <tr>
                 <td class="paper-item-img">
-                  <img src="images/papers/embodi-agnostic.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                  <papertitle style="font-size: 22px;">Embodiment-Agnostic Action Planning via Object-Part Scene Flow
-                  </papertitle>
-                  <br>
-                  <strong>Weiliang Tang</strong>, Weiliang Tang, Jia-Hui Pan, Wei Zhan, Jianshu Zhou, Huaxiu Yao, Yun-Hui Liu, Masayoshi Tomizuka, Mingyu Ding<sup>&dagger;</sup>, and Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by International Conference on Robotics and Automation, (<b>ICRA</b>), 2025.</em>
-                  <br>
-                  [<a href="https://www.arxiv.org/pdf/2409.10032",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/EmbodiedAgnosticPlanner",  target="_blank">code</a>] 
-                  <p style="100%"><video controls width="70% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                      <source src="videos/embodi-agnostic_publication_video.mp4" type="video/mp4">
-                  </video></p>
-                </p>
-                </td>
-            </tr> 
-             <!-- Paper item -->
-             <tr>
-              <td class="paper-item-img">
-                <img src="images/papers/moto.png" alt="clean-usnob" width="100%" height="">
-              </td>
-              <td width="55%" valign="middle">
-                <p style="line-height: 1.8em;">
-                <papertitle style="font-size: 22px;">Moto: Latent Motion Token as the Bridging Language for Robot Manipulation
-                </papertitle>
-                <br>
-                Yi Chen, Yuying Ge, <strong>Weiliang Tang</strong>, Yizhuo Li, Yixiao Ge, Mingyu Ding, Ying Shan, Xihui Liu<sup>&dagger;</sup>
-                <br>
-                <em>Accepted by International Conference on Computer Vision, (<b>ICCV</b>), 2025.</em>
-                <br>
-                [<a href="https://arxiv.org/pdf/2412.04445",  target="_blank">paper</a>] 
-                [<a href="https://github.com/TencentARC/Moto",  target="_blank">code</a>] 
-                <p><img src="images/papers/moto_exp.png" alt="clean-usnob" width="100%" height=""></p>
-              </p>
-              </td>
-          </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/TNNLS.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                  <papertitle style="font-size: 22px;">Overcoming Support Dilution for Robust Few-shot Semantic Segmentation
-                  </papertitle>
-                  <br>
-                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Submited to IEEE Transactions on Neural Networks and Learning Systems, (<b>TNNLS</b>), 2025.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2501.13529",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/SupportDilusion",  target="_blank">code</a>] 
-                  <p><img src="images/papers/TNNLS_exp.png" alt="clean-usnob" width="100%" height=""></p>
-                </p>
-                </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/nips.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">Prototypical Variational Autoencoder for Few-shot 3D Point Cloud Object Detection
-                    </papertitle>
-                  <br>
-                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Xianzhi Li, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by Conference on Neural Information Processing Systems, (<b>NeurIPS</b>), 2025.</em>
-                  <br>
-                  [<a href="https://openreview.net/pdf?id=fljrZsJ2I8",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/Prototypical-VAE",  target="_blank">code</a>] 
-                  <p><img src="images/papers/nips_exp.png" alt="clean-usnob" width="100%" height=""></p>
-                </p>
-                </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/arxiv.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SKU-Patch: Towards Efficient Instance Segmentation for Unseen Objects in Auto-Store
-                    </papertitle>
-                  <br>
-                  Biqi Yang*, <strong>Weiliang Tang*</strong>, Xiaojie Gao, Xianzhi Li, Yun-Hui Liu, Chi-Wing Fu, Pheng-Ann Heng<sup>&dagger;</sup>
-                  <br>
-                  <em>Submited to Arxiv, 2023.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2012.03015",  target="_blank">paper</a>] 
-                  <!-- [<a href="",  target="_blank">code</a>]  -->
-                  <p><img src="images/papers/arxiv_exp.png" alt="clean-usnob" width="100%" height=""></p>
-                    <p style="100%">
-                        <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                            <source src="videos/sku-patch1.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                            <source src="videos/sku-patch2.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                            <source src="videos/sku-patch3.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
-                            <source src="videos/sku-patch4.mp4" type="video/mp4">
-                        </video>
-                    </p>
-                </p>
-                </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/AAAI.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SKU-Patch: Towards Efficient Instance Segmentation for Unseen Objects in Auto-Store
-                    </papertitle>
-                  <br>
-                  Wu Zheng <strong>Weiliang Tang</strong>, Sijin Chen, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by The Association for the Advancement of Artificial Intelligence (AAAI), 2021.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2311.04645",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
-                  <p><img src="images/papers/AAAI_exp.png" alt="clean-usnob" width="100%" height=""></p>
-                </p>
-                </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/cvpr.png" alt="clean-usnob" width="100%" height="">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
-                    </papertitle>
-                  <br>
-                  Wu Zheng <strong>Weiliang Tang</strong>, Jiang Li, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by Conference on Computer Vision and Pattern Recognition (CVPR), 2021.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2104.09804",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
-                  <p><img src="images/papers/cvpr_exp.png" alt="clean-usnob" width="100%" height=""></p>
-                </p>
-                </td>
-            </tr> 
-            <!-- Paper item -->
-            <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/ue.png" alt="clean-usnob" width="100%" height="">
+                  <img src="images/papers/ue.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
                 </td>
                 <td width="55%" valign="middle">
                   <p style="line-height: 1.8em;">
@@ -392,20 +366,135 @@
                   <em>Project done in HKCLR, 2021</em>
                   <br>
                   <p style="100%">
-                    <video controls width="46% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
+                    <video controls width="46% " playsinline=" " loop preload="none" muted="true">
                         <source src="videos/ue1.mp4" type="video/mp4">
                     </video>
-                    <video controls width="46% " playsinline=" " autoplay=" " loop=" " preload=" " muted="true">
+                    <video controls width="46% " playsinline=" " loop preload="none" muted="true">
                         <source src="videos/ue2.mp4" type="video/mp4">
                     </video>
                     </p>
                 </p>
                 </td>
-            </tr> 
-        <br>
-        
+            </tr>
+</tbody></table>
+</section>
+<section id="panel-other" class="research-panel">
+  <h3 class="research-category">3D Vision &amp; Few-Shot Learning</h3>
+  <p class="research-description">Prior work on 3D point cloud detection, autonomous driving, and few-shot perception.</p>
+            <table class="paper-container"><tbody>
 
+<tr>
+                <td class="paper-item-img">
+                  <img src="images/papers/TNNLS.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                  <papertitle style="font-size: 22px;">Overcoming Support Dilution for Robust Few-shot Semantic Segmentation
+                  </papertitle>
+                  <br>
+                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Submitted to IEEE Transactions on Neural Networks and Learning Systems (<b>TNNLS</b>), 2025.</em>
+                  <br>
+                  [<a href="https://arxiv.org/pdf/2501.13529",  target="_blank">paper</a>] 
+                  [<a href="https://github.com/CUHKWilliam/SupportDilusion",  target="_blank">code</a>] 
+                  <p><img src="images/papers/TNNLS_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                </p>
+                </td>
+            </tr>
+<tr>
+                <td class="paper-item-img">
+                  <img src="images/papers/nips.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                    <papertitle style="font-size: 22px;">Prototypical Variational Autoencoder for Few-shot 3D Point Cloud Object Detection
+                    </papertitle>
+                  <br>
+                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Xianzhi Li, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Accepted by Conference on Neural Information Processing Systems (<b>NeurIPS</b>), 2023.</em>
+                  <br>
+                  [<a href="https://openreview.net/pdf?id=fljrZsJ2I8",  target="_blank">paper</a>] 
+                  [<a href="https://github.com/CUHKWilliam/Prototypical-VAE",  target="_blank">code</a>] 
+                  <p><img src="images/papers/nips_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                </p>
+                </td>
+            </tr>
+<tr>
+                <td class="paper-item-img">
+                  <img src="images/papers/arxiv.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                    <papertitle style="font-size: 22px;">SKU-Patch: Towards Efficient Instance Segmentation for Unseen Objects in Auto-Store
+                    </papertitle>
+                  <br>
+                  Biqi Yang*, <strong>Weiliang Tang*</strong>, Xiaojie Gao, Xianzhi Li, Yun-Hui Liu, Chi-Wing Fu, Pheng-Ann Heng<sup>&dagger;</sup>
+                  <br>
+                  <em>Submitted to arXiv, 2023.</em>
+                  <br>
+                  [<a href="https://arxiv.org/pdf/2311.04645" target="_blank">paper</a>] 
+                  <!-- [<a href="",  target="_blank">code</a>]  -->
+                  <p><img src="images/papers/arxiv_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                    <p style="100%">
+                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+                            <source src="videos/sku-patch1.mp4" type="video/mp4">
+                        </video>
+                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+                            <source src="videos/sku-patch2.mp4" type="video/mp4">
+                        </video>
+                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+                            <source src="videos/sku-patch3.mp4" type="video/mp4">
+                        </video>
+                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+                            <source src="videos/sku-patch4.mp4" type="video/mp4">
+                        </video>
+                    </p>
+                </p>
+                </td>
+            </tr>
+<tr>
+                <td class="paper-item-img">
+                  <img src="images/papers/AAAI.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                    <papertitle style="font-size: 22px;">CIA-SSD: Confident IoU-Aware Single-Stage Object Detector From Point Cloud
+                    </papertitle>
+                  <br>
+                  Wu Zheng, <strong>Weiliang Tang</strong>, Sijin Chen, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Accepted by The Association for the Advancement of Artificial Intelligence (AAAI), 2021.</em>
+                  <br>
+                  [<a href="https://arxiv.org/pdf/2012.03015" target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD" target="_blank">code</a>] 
+                  <p><img src="images/papers/AAAI_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                </p>
+                </td>
+            </tr>
+<tr>
+                <td class="paper-item-img">
+                  <img src="images/papers/cvpr.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                    <papertitle style="font-size: 22px;">SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
+                    </papertitle>
+                  <br>
+                  Wu Zheng <strong>Weiliang Tang</strong>, Jiang Li, Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Accepted by Conference on Computer Vision and Pattern Recognition (CVPR), 2021.</em>
+                  <br>
+                  [<a href="https://arxiv.org/pdf/2104.09804",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
+                  <p><img src="images/papers/cvpr_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                </p>
+                </td>
+            </tr>
 
+</tbody></table>
+</section>
+          <p class="research-note">* denotes a co-first author. <sup>&dagger;</sup> denotes a corresponding author.</p>
+        </section>
 
         <table class="news" width="100%" align="center" border="0" cellpadding="0"><tbody>
           <tr>
@@ -420,7 +509,7 @@
         </tbody></table>
         
         <footer>
-          <p style="text-align:center"> © Weiliang Tang | Last updated: Mar 2026</p>
+          <p style="text-align:center"> © Weiliang Tang | Last updated: Dec 2026</p>
           <p style="text-align:center;font-size:small;">
             Design and source code from <a style="font-size:small;" href="https://meriuijiang.github.io", target="_blank">Meirui Jiang's website</a>.
           </a></p>
@@ -430,6 +519,8 @@
       </td>
     </tr>
   </table>
-</body>
+  <script src="research-tabs.js?v=6" defer></script>
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c4433e9ee8364808a5c3441af5d81e91"}'></script>
+  </body>
 
 </html>
