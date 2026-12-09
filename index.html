@@ -58,8 +58,8 @@
               </p>
               <p>
                 My research focuses on <strong>Embodied AI</strong> along two core directions:<br>
-                (1) <strong>Scalable VLA Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale data synthesis for pre-training, self-evolving simulation post-training, and real-world RL post-training, validated on high-DoF platforms such as <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
-                (2) <strong>Agentic Embodied Systems (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop embodied agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>).
+                (1) <strong>Scalable Robotic Policy Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale data synthesis for pre-training, self-evolving simulation post-training, and real-world policy RL, validated on high-DoF platforms such as <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
+                (2) <strong>Agentic Robotics (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop robot agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>).
                 <br><br>
                 My long-term goal is to bring AI into the physical world.
               </p>
@@ -85,14 +85,14 @@
           <h2 id="research-title">Research</h2>
           <div class="research-tabs" hidden>
             <button type="button" id="tab-humanoids" aria-controls="panel-humanoids">Scalable Post-Training with Humanoids</button>
-<button type="button" id="tab-embodied-agents" aria-controls="panel-embodied-agents">Agentic Embodied Systems</button>
-<button type="button" id="tab-world-model" aria-controls="panel-world-model">World Models &amp; VLA</button>
+<button type="button" id="tab-embodied-agents" aria-controls="panel-embodied-agents">Agentic Robotics</button>
+<button type="button" id="tab-world-model" aria-controls="panel-world-model">World Models &amp; Policy</button>
 <button type="button" id="tab-simulation" aria-controls="panel-simulation">Pre-Training &amp; Simulation</button>
 <button type="button" id="tab-other" aria-controls="panel-other">3D Vision &amp; Few-Shot</button>
           </div>
           <section id="panel-humanoids" class="research-panel">
   <h3 class="research-category">Scalable Post-Training with Humanoids</h3>
-  <p class="research-description">Scalable real-world and simulation post-training pipelines for robotic policies, validated on 76-DoF dual-dexterous-hand humanoids.</p>
+  <p class="research-description">Scalable real-world policy RL and simulation post-training pipelines, validated on 76-DoF dual-dexterous-hand humanoids.</p>
   <table class="paper-container"><tbody>
 <tr>
             <td class="paper-item-img">
@@ -113,7 +113,7 @@
           </tr>
 <tr class="research-project vla-project">
   <td colspan="2">
-    <h3>Whole-Body Dexterous VLA Post-Training via Self-Evolving Data Synthesis</h3>
+    <h3>Towards Scalable Post-Training of Whole-Body Dexterous Robotic Policies via Self-Evolving Data Synthesis</h3>
     <p><em>Submitted to CVPR 2027 (Co-first author).</em> Scalable simulation post-training bootstrapping from a single seed demonstration via self-evolving, failure-guided trajectory synthesis—raising six-task average success from 38.3% to 51.2% at 1.3x human-teleoperation throughput and 28–94x lower cost.</p>
     <div class="gallery-bar">
       <h4>Real-robot and simulation rollouts <span class="gallery-hint">&middot; TBA (available after Jan. 1, 2027) &middot; Drag or scroll horizontally</span></h4>
@@ -299,8 +299,8 @@
 </tbody></table>
 </section>
 <section id="panel-simulation" class="research-panel">
-  <h3 class="research-category">VLA Pre-Training &amp; Simulation</h3>
-  <p class="research-description">Scalable synthetic data generation for VLA pre-training (200 episodes/hour on 8x RTX 5090), 76-DoF humanoid simulation, and mobile interfaces for robot interaction.</p>
+  <h3 class="research-category">Robotic Policy Pre-Training &amp; Simulation</h3>
+  <p class="research-description">Automated large-scale data synthesis for robotic policy pre-training, 76-DoF humanoid simulation, and mobile interfaces for robot interaction.</p>
   <table class="paper-container"><tbody>
 <tr class="research-project simulation-project">
   <td>
@@ -320,7 +320,7 @@
 </tr>
 <tr class="research-project simulation-project">
   <td><h3>Scalable Data Synthesis &amp; 76-DoF Humanoid Simulation Pipeline</h3>
-    <p>Built an Isaac Sim &harr; Unreal Engine pipeline for large-scale loco-dexterous data synthesis for VLA pre-training (200 episodes/hour on 8x RTX 5090), agent-driven real-to-sim asset generation (&lt;10 min), 76-DoF whole-body &amp; dexterous-hand teleoperation, and closed-loop VLA evaluation.</p>
+    <p>Built a high-fidelity 76-DoF humanoid simulation and automated whole-body loco-dexterous data synthesis pipeline for robotic policy pre-training—spanning agent-driven real-to-sim asset generation (&lt;10 min via Blender &amp; Isaac Sim agent skills), whole-body &amp; dual 22-DoF dexterous-hand teleoperation (NOITOM, MANUS, and Meta Quest active perception at 30 FPS), an Isaac Sim &harr; Unreal Engine rendering bridge, and closed-loop policy evaluation.</p>
     <div class="gallery-bar">
       <p class="simulation-view-label">Whole-body teleoperation and task planning demos &middot; TBA (available after Jan. 1, 2027) &middot; Drag or scroll horizontally</p>
       <div class="gallery-controls" aria-label="Simulation gallery navigation">
