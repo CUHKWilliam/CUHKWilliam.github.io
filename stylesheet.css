@@ -340,18 +340,21 @@
 
 .simulation-demos figure {
   margin: 0;
-  flex: 0 0 min(86%, 760px);
+  flex: 0 0 auto;
   scroll-snap-align: start;
 }
 
 .simulation-demos img,
 .research .simulation-demos video {
   display: block;
-  aspect-ratio: 32 / 9;
-  width: 100%;
-  object-fit: cover;
+  height: clamp(230px, 28vw, 320px);
+  width: auto;
+  max-width: 86vw;
+  aspect-ratio: auto;
+  object-fit: contain;
   border-radius: 10px;
   border: 1px solid var(--research-line);
+  background: #101917;
 }
 .simulation-demos img { pointer-events: none; }
 
@@ -359,7 +362,8 @@
 .simulation-view-label { color: #45615b; font-size: .85rem; }
 
 @media (max-width: 640px) {
-  .simulation-demos figure { flex: 0 0 92%; }
+  .simulation-demos img,
+  .research .simulation-demos video { height: 190px; }
 }
 
 
@@ -376,11 +380,8 @@
 .research .paper-container .vla-project { grid-template-columns: minmax(0, 1fr); }
 .vla-project figure {
   margin: 0;
-  flex: 0 0 clamp(210px, 24vw, 275px);
+  flex: 0 0 auto;
   scroll-snap-align: start;
-}
-.vla-project figure.vla-sim-card {
-  flex: 0 0 clamp(460px, 56vw, 630px);
 }
 .vla-project figcaption {
   margin-top: .4rem;
@@ -390,22 +391,28 @@
 .vla-demos img,
 .research .vla-demos video {
   display: block;
-  width: 100%;
-  height: clamp(270px, 31vw, 355px);
-  aspect-ratio: auto;
-  object-fit: cover;
+  height: clamp(260px, 30vw, 340px);
+  width: auto;
+  aspect-ratio: 344 / 440;
+  object-fit: contain;
   border-radius: 10px;
   border: 1px solid var(--research-line);
+  background: #101917;
 }
 .vla-demos img { pointer-events: none; }
 .vla-demos .vla-sim-card img,
 .research .vla-demos .vla-sim-card video {
-  object-fit: cover;
+  aspect-ratio: 1248 / 468;
+  max-width: 88vw;
+  object-fit: contain;
   background: #101917;
 }
 @media (max-width: 640px) {
-  .vla-project figure { flex: 0 0 68%; }
-  .vla-project figure.vla-sim-card { flex: 0 0 92%; }
   .vla-demos img,
-  .research .vla-demos video { height: 240px; }
+  .research .vla-demos video { height: 220px; }
+  .vla-demos .vla-sim-card img,
+  .research .vla-demos .vla-sim-card video {
+    width: 88vw;
+    height: auto;
+  }
 }
