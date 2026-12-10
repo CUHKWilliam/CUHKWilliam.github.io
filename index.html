@@ -32,6 +32,8 @@
                 Office: Room 906, Ho Sin-Hang Engineering Building
                 <br>
                 Email: tangwl1024 [at] gmail.com
+                <br>
+                <a href="https://scholar.google.com/citations?user=Ug311lUAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a> &middot; <a href="https://www.linkedin.com/in/weiliang-tang-87580721b/" target="_blank" rel="noopener">LinkedIn</a>
               </p>
               
               <!-- <p style="text-align:left;">
@@ -54,12 +56,13 @@
               </b>
               </p>
               <p>
-                I am a final-year Ph.D. candidate in the <a href="http://www.cse.cuhk.edu.hk/" target="_blank">Department of Computer Science and Engineering (CSE)</a> at <a href="https://www.cuhk.edu.hk/english/" target="_blank">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/" target="_blank">Prof. Chi-Wing Fu</a>. Previously, I was a Visiting Scholar at the Mechanical Systems Control Lab, UC Berkeley (hosted by Prof. Masayoshi Tomizuka, Jul. 2024 – Jan. 2025), and received my bachelor's degree from <a href="https://cuhk.edu.hk/" target="_blank">CUHK</a> in 2021.
+                I am a final-year Ph.D. candidate in the <a href="http://www.cse.cuhk.edu.hk/" target="_blank">Department of Computer Science and Engineering (CSE)</a> at <a href="https://www.cuhk.edu.hk/english/" target="_blank">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/" target="_blank">Prof. Chi-Wing Fu</a>, and currently a Research Intern at <strong>XPENG Robotics</strong> working on 76-DoF full-size dexterous humanoids. Previously, I was a Visiting Scholar at the Mechanical Systems Control Lab, UC Berkeley (hosted by Prof. Masayoshi Tomizuka, Jul. 2024 – Jan. 2025), and received my B.Eng. degree from <a href="https://cuhk.edu.hk/" target="_blank">CUHK</a> in 2021.
               </p>
               <p>
-                My research focuses on <strong>Embodied AI</strong> along two core directions:<br>
-                (1) <strong>Scalable Robotic Policy Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale data synthesis for pre-training, self-evolving simulation post-training, and real-world policy RL, validated on high-DoF platforms such as <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
-                (2) <strong>Agentic Robotics (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop robot agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>).
+                My research focuses on <strong>Embodied AI</strong> along three core directions:<br>
+                (1) <strong>Scalable Robotic Policy Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale whole-body loco-dexterous data synthesis for pre-training, self-evolving simulation post-training, and real-world policy RL, validated on <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
+                (2) <strong>Agentic Robotics (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop robot agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>);<br>
+                (3) <strong>Action-Conditioned World Models &amp; Cross-Embodiment Learning</strong> — unifying multimodal understanding, future-frame prediction, and action generation via Mixture-of-Experts (MoE) world models and human-to-robot object-part scene flow.
                 <br><br>
                 My long-term goal is to bring AI into the physical world.
               </p>
@@ -195,7 +198,7 @@
               <br>
               <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
               <br>
-              [<a href="https://arxiv.org/pdf/2505.12744",  target="_blank">paper</a>] [<a href="https://cuhkwilliam.github.io/reasoning-vlm/" target="_blank" rel="noopener">project</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>] 
+              [<a href="https://arxiv.org/pdf/2505.12744",  target="_blank">paper</a>] [<a href="https://cuhkwilliam.github.io/reasoning-vlm/" target="_blank" rel="noopener">project</a>] 
               <p><a href="images/papers/reasonmanip.mp4">Full video</a></p>
               <p><a href="#panel-simulation">iOS App demos</a></p>
             </p>
@@ -210,6 +213,8 @@
               <papertitle style="font-size: 22px;">STAMP-Manip: A Hybrid Framework with Spatiotemporal Alignment and Monitoring Protocol for Robotic Manipulation</papertitle>
               <br>
               Gang Wang, Youpeng Wen, <strong>Weiliang Tang</strong>, Hefeng Zhan, Wei Chen, Xieyuanli Chen, Yun-Hui Liu<sup>&dagger;</sup>
+              <br>
+              <em>Submitted to IEEE Robotics and Automation Letters (<b>RA-L</b>), 2026.</em>
               <p><a href="images/papers/VLA-VLM.mp4">Full video</a></p>
             </p>
             </td>
@@ -217,12 +222,15 @@
 </tbody></table>
 </section>
 <section id="panel-world-model" class="research-panel">
-  <h3 class="research-category">World Models &amp; VLA</h3>
-  <p class="research-description">Unified video-action world models, object-part scene flow, latent motion tokens, and multi-horizon action chunking.</p>
+  <h3 class="research-category">World Models &amp; Robotic Policy</h3>
+  <p class="research-description">Action-conditioned Mixture-of-Experts (MoE) world models, cross-embodiment object-part scene flow, latent motion tokens, and multi-horizon action chunking.</p>
   <table class="paper-container"><tbody>
 <tr class="research-project">
   <td class="paper-item-img"><video class="research-preview" aria-label="Next-frame prediction video preview" data-poster="images/research/world-model.jpg" data-src="images/research/world-model-preview.mp4?v=3" muted loop playsinline preload="none"></video></td>
-  <td><h3>Next-Frame Prediction for Action Generation</h3><p>A mixture-of-experts model unifies visual understanding, future-frame prediction, and action generation.</p></td>
+  <td>
+    <h3>Unified Mixture-of-Experts (MoE) World Model for Next-Frame &amp; Action Generation</h3>
+    <p>A three-expert MoE architecture coupled via shared Multimodal Self-Attention (built upon Bagel) that unifies a <strong>7B Understanding Expert</strong> (Qwen2.5 + SigLIP2 ViT), a <strong>7B Visual Generation / World-Model Expert</strong> (FLUX VAE predicting +50-step future frames from unlabeled videos), and a <strong>500M Action Expert</strong> (Pi FAST inverse dynamics). Across 10 <strong>LIBERO</strong> manipulation tasks, joint future-frame &amp; policy learning achieves <strong>70.0% average success</strong>, outperforming the <strong>66.0% ablation without visual generation</strong> as well as OpenPI (38.0%) and SmolVLM-based policy (60.0%) baselines.</p>
+  </td>
 </tr>
 <tr>
                 <td class="paper-item-img">
@@ -456,6 +464,24 @@
             </tr>
 <tr>
                 <td class="paper-item-img">
+                  <img src="images/papers/cvpr.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
+                </td>
+                <td width="55%" valign="middle">
+                  <p style="line-height: 1.8em;">
+                    <papertitle style="font-size: 22px;">SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
+                    </papertitle>
+                  <br>
+                  Wu Zheng, <strong>Weiliang Tang</strong>, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
+                  <br>
+                  <em>Accepted by Conference on Computer Vision and Pattern Recognition (<b>CVPR</b>), 2021.</em>
+                  <br>
+                  [<a href="https://arxiv.org/pdf/2104.09804",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
+                  <p><img src="images/papers/cvpr_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
+                </p>
+                </td>
+            </tr>
+<tr>
+                <td class="paper-item-img">
                   <img src="images/papers/AAAI.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
                 </td>
                 <td width="55%" valign="middle">
@@ -465,28 +491,10 @@
                   <br>
                   Wu Zheng, <strong>Weiliang Tang</strong>, Sijin Chen, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
                   <br>
-                  <em>Accepted by The Association for the Advancement of Artificial Intelligence (AAAI), 2021.</em>
+                  <em>Accepted by The Association for the Advancement of Artificial Intelligence (<b>AAAI</b>), 2021.</em>
                   <br>
                   [<a href="https://arxiv.org/pdf/2012.03015" target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD" target="_blank">code</a>] 
                   <p><img src="images/papers/AAAI_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                </p>
-                </td>
-            </tr>
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/cvpr.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
-                    </papertitle>
-                  <br>
-                  Wu Zheng <strong>Weiliang Tang</strong>, Jiang Li, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by Conference on Computer Vision and Pattern Recognition (CVPR), 2021.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2104.09804",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
-                  <p><img src="images/papers/cvpr_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
                 </p>
                 </td>
             </tr>
