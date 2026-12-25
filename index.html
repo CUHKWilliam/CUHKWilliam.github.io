@@ -218,6 +218,14 @@ main.travelling{will-change:transform}
   .draft,.flow,.comet{filter:none}
   .research video:not(:fullscreen){filter:contrast(1.025) saturate(.97)}
 }
+.video-frame.inline-clip{display:inline-block;vertical-align:middle;width:var(--clip-width)}
+.video-frame.inline-clip video{display:block;width:100%}
+@media(max-width:600px){.video-frame.inline-clip{width:48%}}
+.video-frame[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;z-index:2;pointer-events:none;width:28px;height:28px;box-sizing:border-box;border:2px solid #a9f6ae4d;border-top-color:#caff9e;border-right-color:#72ffcb;border-radius:50%;background:#04140ecd;box-shadow:0 0 0 8px #04140ecd,0 0 23px #61f59840;animation:media-spin .8s linear infinite}
+@keyframes media-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.video-frame[aria-busy="true"]::after{animation:none}}
+.video-frame button.retry:before,#river-track .video-frame button.retry:before{content:"↻";font:26px/1 system-ui;color:#caff9e;display:grid;place-items:center;border:0;margin:0}
+#river-track .video-frame button.retry:after{display:none}
 #roboriver{margin-top:24px;scroll-margin:18px;--accent:#bafa95;--line:#365743;--ink:#ebf7ec;--quiet:#9bb8ab;color:var(--ink)}
 #roboriver .gallery-bar,#roboriver .gallery-controls,#roboriver figcaption{display:flex;align-items:center;gap:8px}
 #roboriver .gallery-bar{justify-content:space-between;margin-bottom:12px}
@@ -1674,12 +1682,8 @@ if (!fastNetwork()) {
 function playPreview(video) {
   resumeOnScroll.delete(video);
   attempted.add(video);
-  if (!video.dataset.src) {
-    video.play().catch(()=>{}); // Native video controls are always available.
-    return;
-  }
   const src = video.dataset.lite && !fastNetwork() ? video.dataset.lite : video.dataset.src;
-  if (video.getAttribute('src') !== src) {
+  if (src && video.getAttribute('src') !== src) {
     video.muted = true;
     video.onloadedmetadata=()=>{
       const time=Number(video.dataset.seek);
@@ -1690,28 +1694,54 @@ function playPreview(video) {
     video.controls = true;
   }
   const button = video.nextElementSibling;
-  if (button) button.hidden=true;
+  button.hidden=true;
+  const holder=video.parentElement;
+  holder.setAttribute('aria-busy',String(video.readyState<3));
   video.play().catch(() => {
-    if (button && video.paused) button.hidden=false;
+    if (!video.paused) return;
+    holder.setAttribute('aria-busy','false');
+    if (!resumeOnScroll.has(video)) button.hidden=false;
   });
 }
 for (const video of previews) {
-  video.addEventListener('play',()=>attempted.add(video));
-  if (!video.dataset.src) continue;
-  const holder = document.createElement('div');
-  holder.className = 'video-frame';
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.setAttribute('aria-label', 'Play ' + video.getAttribute('aria-label'));
-  button.hidden='IntersectionObserver' in window && !reduced.matches;
-  button.addEventListener('click', () => {
+  const inline=!video.dataset.src;
+  const holder=document.createElement(inline?'span':'div');
+  holder.className='video-frame';
+  if (inline) {
+    holder.classList.add('inline-clip');
+    holder.style.setProperty('--clip-width',(video.getAttribute('width') || '100%').trim());
+    video.removeAttribute('width');
+  }
+  const button=document.createElement('button');
+  button.type='button';
+  const label=()=>video.getAttribute('aria-label') || 'video';
+  button.setAttribute('aria-label','Play '+label());
+  button.hidden=inline || ('IntersectionObserver' in window && !reduced.matches);
+  button.addEventListener('click',()=>{
     if (video.error) video.load();
     playPreview(video);
   });
-  video.addEventListener('playing', () => { button.hidden=true; });
-  video.addEventListener('error', () => { button.hidden=false; });
+  function syncBuffer(event) {
+    const loading=!video.paused && !video.ended && !video.error &&
+      (video.readyState<3 || event.type==='waiting');
+    holder.setAttribute('aria-busy',String(loading));
+    if (loading) button.hidden=true;
+  }
+  for (const type of ['play','loadstart','waiting','stalled','seeking','seeked','canplay','playing','pause','ended','emptied','abort','error'])
+    video.addEventListener(type,syncBuffer);
+  video.addEventListener('play',()=>attempted.add(video));
+  video.addEventListener('playing',()=>{
+    button.hidden=true;
+    button.classList.remove('retry');
+    button.setAttribute('aria-label','Play '+label());
+  });
+  video.addEventListener('error',()=>{
+    button.classList.add('retry');
+    button.setAttribute('aria-label','Retry loading '+label());
+    button.hidden=false;
+  });
   video.before(holder);
-  holder.append(video, button);
+  holder.append(video,button);
 }
 let mediaObserver;
 function enableMedia() {
