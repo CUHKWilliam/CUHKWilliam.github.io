@@ -1,121 +1,604 @@
-<!DOCTYPE HTML>
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weiliang Tang — Agentic Robotics</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#ecf7e9;background:#060d0b;font-family:Inter,system-ui,sans-serif}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:2px solid #ccff91;outline-offset:3px}
+main{width:min(1140px,92%);margin:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.45fr);gap:clamp(16px,5vw,68px);align-items:center;padding:clamp(32px,7vw,98px) 0 48px}
+.profile{min-width:0;overflow-wrap:anywhere}
+.profile img{display:block;height:auto;width:clamp(105px,13vw,165px);aspect-ratio:1;object-fit:cover;object-position:50% 38%;border-radius:50%;filter:saturate(.78)}
+.profile h1{font-size:clamp(26px,3vw,41px);line-height:1.08;letter-spacing:-.055em;margin:24px 0 10px}
+.profile p,.panel p{color:#afc3b9;font-size:15px;line-height:1.65;margin:10px 0}
+.eyebrow,.claim{color:#b4f991;font:600 11px/1.6 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}
+.map{min-width:0;position:relative;isolation:isolate;container-type:inline-size;color:#eaffde;font:500 12px/1.35 ui-monospace,monospace}
+.scope{position:relative;transform-origin:center;z-index:2}
+.instrument{background:radial-gradient(ellipse at 50% 49%,#0a251e80,transparent 52%),linear-gradient(132deg,#081811,#030e0c 67%,#081610);position:relative;isolation:isolate;border-radius:var(--radius,12px);overflow:hidden;box-shadow:inset 0 0 0 1px #baffce14}
+.instrument:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#95ffc409 1px,transparent 1px),linear-gradient(90deg,#95ffc409 1px,transparent 1px);background-position:center;background-size:5cqw 5cqw;mask-image:radial-gradient(ellipse,#000 20%,transparent 75%)}
+.readout{display:flex;align-items:center;justify-content:space-between;position:absolute;inset:2.4% 3% auto 3%;z-index:1;pointer-events:none;color:#92b7a4;letter-spacing:.12em;font-size:clamp(9px,1.35cqw,12px);text-transform:uppercase}
+.readout span{display:flex;gap:8px;align-items:center}
+.readout span:before{content:"";width:5px;height:5px;border-radius:50%;background:#bcff88;box-shadow:0 0 9px #adff65}
+.replay{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 4px;font-weight:500;letter-spacing:.07em;color:#cef5d8;text-transform:uppercase;pointer-events:auto}
+.replay:hover{color:white;text-shadow:0 0 10px #b4ff86}
+.replay svg{width:14px;height:14px}
+.diagram{display:block;width:100%;overflow:visible;fill:none;text-anchor:middle;stroke-linejoin:round;stroke-linecap:round}
+.diagram text{font-family:Inter,Arial,sans-serif;user-select:none}
+.diagram .micro{font:500 15px ui-monospace,monospace;letter-spacing:2px;fill:#a6cabb}
+.diagram .caption{fill:#baff91;font:600 17px ui-monospace,monospace;letter-spacing:2.6px}
+.label{fill:#f0fff6;font-size:24px;font-weight:500;letter-spacing:-.4px}
+.work[data-target="agentic"] .label{text-anchor:start}
+.work[data-target="pipeline"] .label{font-size:26px;letter-spacing:-.6px}
+.work[data-target="sandbox"] .label,.work[data-target="physical"] .label{font-size:26px;font-weight:600}
+.work{cursor:pointer;transition:opacity .21s;outline:none;color:#bcff87}
+.work[data-target="physical"]{color:#c7ffa8}
+.work[data-target="sandbox"]{color:#63ffd3}
+.work[data-target="pipeline"]{color:#6bffc6}
+.trace,.comet,.aura,.fiber{stroke:currentColor;pointer-events:none}
+.trace{stroke-width:2.3}
+.work:not([data-target="agentic"]) .trace{stroke-width:3.2}
+.work[data-target="pipeline"] .trace{stroke-width:4}
+.aura{stroke-width:12;opacity:.22;filter:url(#soft)}
+.comet{stroke:#f3ffe0;stroke-width:4;filter:drop-shadow(0 0 4px currentColor)}
+.bridge{stroke:#04140d;stroke-width:14;clip-path:url(#crossing);pointer-events:none}
+.fiber{fill:none;stroke-width:1.2;opacity:.45}
+.flow{stroke:#f3ffe4;stroke-width:3;opacity:0;pointer-events:none;filter:drop-shadow(0 0 4px currentColor)}
+@media(prefers-reduced-motion:no-preference){
+  .map:not(.drawing) .flow{stroke-dasharray:1 6 2 4 4 3 13 967;animation:glide var(--period) linear infinite;animation-delay:var(--lag)}
+  .map:not(.drawing) .active .flow{stroke-dasharray:2 5 5 3 18 217;animation-duration:2.1s}
+  @keyframes glide{0%{stroke-dashoffset:34;opacity:0}11%,88%{opacity:.86}100%{stroke-dashoffset:-966;opacity:0}}
+}
+.tip,.source{fill:currentColor}
+.source{stroke:#07150d;stroke-width:2}
+.travel{filter:drop-shadow(0 0 6px currentColor)}
+.travel .tip{fill:white}
+.hit{stroke:transparent;stroke-width:11;pointer-events:stroke}
+.work:not([data-target="agentic"]) .hit{stroke-width:28}
+.work rect{fill:transparent}
+.lead{stroke:currentColor;opacity:.55;stroke-width:1.25}
+.work.active .trace{stroke-width:4.2;filter:drop-shadow(0 0 4px currentColor)}
+.work.active .lead{opacity:1;stroke-width:2}
+.work.active .label,.work:focus-visible .label{fill:currentColor}
+.diagram:has(.work.active) .work:not(.active){opacity:.23}
+.diagram:has(.work.active) .dust{opacity:.18}
+.dust,.scales,.transmission{pointer-events:none}
+.transmission{opacity:.18;color:#88e6bf;stroke:currentColor;stroke-width:1.25}
+.wheel{transform-origin:0 0}
+@media(prefers-reduced-motion:no-preference){
+  .wheel{animation:mesh var(--turn) linear infinite}
+  @keyframes mesh{to{transform:rotate(var(--rotation))}}
+}
+.orbit .flow,.orbit .source{display:none}
+.orbit .head{pointer-events:none}
+.orbit .tip{stroke:#06251a;stroke-width:1.1;paint-order:stroke fill}
+.icons{stroke:currentColor;stroke-width:1.65}
+.diagram.compact .label{font-size:33px}
+.diagram.compact .caption{font-size:24px}
+.diagram.compact .micro{font-size:22px}
+.diagram.compact .orbit .micro{font-size:21px;letter-spacing:.6px}
+.diagram.compact .work[data-target="pipeline"] .label{font-size:34px}
+.diagram.compact .work[data-target="physical"] .label,.diagram.compact .work[data-target="sandbox"] .label{font-size:32px}
+@container(max-width:560px){.readout span{visibility:hidden}.readout{top:0}}
+.research [hidden],.research-category{display:none}
+.panel a{color:#bdff96;text-underline-offset:4px}
+.paper-container,.paper-container tbody{display:block;width:100%;margin:0;border-spacing:0}
+.paper-container tr,.paper-container td,.research figure{min-width:0}
+.paper-container tr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(16px,2.4vw,34px);align-items:center;padding:26px 14px;border-top:1px solid #244335;scroll-margin:24px}
+.paper-container td{min-width:0;width:auto;overflow-wrap:anywhere}
+.paper-container td:only-child{grid-column:1/-1}
+.paper-container tr.selected{box-shadow:inset 3px 0 #b7fa90;background:linear-gradient(90deg,#aeff8910,transparent)}
+.paper-container tr:focus-visible{outline:1px solid #b7fa90}
+.paper-container papertitle{font:600 clamp(19px,2.1vw,25px)/1.24 system-ui,sans-serif;letter-spacing:-.028em;color:#ecffe9}
+.paper-container .summary{display:block;color:#cbf8b0;line-height:1.52;margin:10px 0 13px;font-size:16px}
+.paper-container img,.paper-container video{max-width:100%;border-radius:8px}
+.paper-container video{background:#010705}
+.paper-container img[data-src]:not([src]){aspect-ratio:16/9}
+.paper-item-img img,.research-preview{display:block;width:100%;height:auto}
+.paper-item-img .research-preview{aspect-ratio:16/9;object-fit:contain}
+.gallery-bar,.gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gallery-btn{padding:6px 12px;border:1px solid #538260;border-radius:6px;color:#c0ff96;font-size:18px}
+.gallery-hint,figcaption{color:#acc4b1;font-size:13px}
+.vla-demos,.ios-demos{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:#568269 transparent;padding:10px 0}
+.research figure{margin:0;flex:0 0 min(410px,82%);scroll-snap-align:start}
+.research figure video{aspect-ratio:16/10;object-fit:contain}
+.ios-demos figure{flex:1 0 42%}
+.research .ios-demos video{aspect-ratio:4/5}
+figcaption{margin-top:7px}
+@media(max-width:720px){
+  .paper-container tr{grid-template-columns:minmax(0,1fr);padding:20px 8px;gap:10px}
+  .gallery-hint{display:none}
+}
+.research{padding:38px 0 80px;border-top:1px solid #31473b}
+.tabs{margin:17px 0 24px;display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:600 14px/1.35 system-ui,sans-serif;color:#aec7b5;padding:9px 14px;border:1px solid #304739;border-radius:5px}
+.tabs button:hover{color:#d8ffcc;background:#193626;border-color:#72b985}
+.tabs button[aria-selected=true]{color:#09110a;background:#bcf89e;border-color:#bcf89e}
+@media(prefers-reduced-motion:no-preference){
+  .tabs button{position:relative;overflow:hidden;transition:background-color 100ms,color 100ms,border-color 100ms}
+  .research[data-step]{--entry:12px;--sweep:-100%}
+  .research[data-step="back"]{--entry:-12px;--sweep:100%}
+  .research[data-step] .tabs button[aria-selected=true]::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 29%,#efffdabd 49%,transparent 64%);
+    transform:translateX(var(--sweep));animation:tab-sweep 200ms ease-out
+  }
+  .research[data-step] .research-panel:not([hidden]){animation:panel-enter 180ms cubic-bezier(.18,.72,.22,1)}
+  @keyframes panel-enter{from{opacity:.28;transform:translateX(var(--entry))}}
+  @keyframes tab-sweep{to{transform:translateX(calc(-1 * var(--sweep)))}}
+}
+.panel{scroll-margin-top:30px}
+.panel h3{font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em;line-height:1.25;margin:8px 0}
+.viewport{overflow:hidden;overflow:clip}
+main.travelling{will-change:transform}
+@media(max-width:800px),(orientation:portrait) and (max-width:1024px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:24px;padding:18px 0 32px}
+  .profile{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}
+  .profile img{width:78px;grid-row:1/4}
+  .profile h1{margin:0 0 4px}
+  .profile p{font-size:13px;margin:4px 0;line-height:1.35}
+  .map{grid-row:1}
+  .tabs button{font-size:12px;padding:8px}
+}
 
-  <title>Weiliang Tang's Homepage</title>
-  
-  <meta name="author" content="Weiliang Tang">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  
-  <link rel="stylesheet" type="text/css" href="stylesheet.css?v=12">
+.prologue{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none}
+.intro-backdrop{position:absolute;inset:0;opacity:var(--backdrop,1);background:radial-gradient(ellipse at 48% 48%,#113d22,transparent 58%),radial-gradient(ellipse at 10% 0%,#0f3527,transparent 43%),#020c09}
+.intro-backdrop:before,.intro-backdrop:after{content:"";position:absolute;inset:0;pointer-events:none}
+.intro-backdrop:before{background:linear-gradient(#a1ffd010 1px,transparent 1px),linear-gradient(90deg,#a1ffd010 1px,transparent 1px);background-size:4.5% 7.2%;mask-image:radial-gradient(ellipse,#000,transparent 94%)}
+.intro-backdrop:after{background:repeating-linear-gradient(transparent 0 3px,#0001 3px 4px),radial-gradient(ellipse at center,transparent 53%,#010a0699)}
+.draft{position:absolute;width:100%;height:100%;overflow:visible;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:#04180f;color:#b6ff94;filter:drop-shadow(0 0 4px #6bff7a59)}
+.draft text{fill:currentColor;stroke:none;letter-spacing:2.6px;font:500 16px ui-monospace,monospace}
+.draft .mechanics,.draft .teeth,.draft .schematics,.draft .leader{fill:none;stroke-width:1.2}
+.draft .mechanics{color:#65db84}
+.draft .teeth{color:#b0ff9a}
+.draft .schematics{color:#96ffa4}
+.draft .accessories{color:#94ffd1;stroke-width:1.8}
+.draft .fingers{color:#ccffac}
+.draft .tooling{color:#81ffc1}
+.draft .chassis{color:#d6ffc2}
+.draft .wheel{animation-duration:var(--turn)}
+.co-label{text-transform:none;margin-bottom:8px}
+.map.co-rsi .work[data-target="sandbox"] .trace,
+.work[data-target="sandbox"].active .trace{stroke:#e2ffbd;stroke-width:6;filter:drop-shadow(0 0 8px #72ff9e)}
+.map.co-rsi .work[data-target="sandbox"] .aura,
+.work[data-target="sandbox"].active .aura{opacity:.86;stroke-width:23}
+.map.co-rsi .work[data-target="sandbox"] .label{fill:#c9ff97}
+.draft .code-stream text,.draft .expert-net text{font:500 18px ui-monospace,monospace;letter-spacing:0;white-space:pre;fill:#87ff99}
+.draft .code-stream .typed{fill:#b4ff9e}
+.draft .code-stream .tag,.draft .expert-net .tag{font-weight:700;letter-spacing:2px;fill:#dcffbc}
+.draft .expert-net{color:#8aff9b;fill:#03170c;stroke-width:1.6;text-anchor:middle}
+.expert-net .pulse{stroke:#caffaa;stroke-width:3;stroke-dasharray:12 88;fill:none}
+.expert-net .wire{stroke:#78ff9c;opacity:.55;fill:none}
+.draft .math-layer text,.draft .foreground-code text{font:500 17px ui-monospace,monospace;white-space:pre;letter-spacing:0;fill:#8dffb6}
+.draft .math-layer .tag,.draft .foreground-code .tag{font-size:18px;letter-spacing:1.7px;fill:#d5ff96}
+.draft .math-layer .typed,.draft .foreground-code .typed{fill:#eeffde}
+.draft :is(.code-stream,.math-layer,.foreground-code,.expert-net) text{paint-order:stroke fill;stroke:#031a0c;stroke-width:3px;stroke-linejoin:round}
+.math-layer,.foreground-code{stroke:#72ffa3;stroke-width:1.3;fill:none}
+.bio{padding:0 0 30px;color:#c0d2c8;line-height:1.7;font-size:15px}
+.bio strong{color:#e3f4e5}
+.bio .focus{padding-left:1.45em;margin:10px 0}
+.focus li+li{margin-top:10px}
+.focus li::marker{color:#bcf89e;font-weight:600}
+.bio .availability,.bio a,.profile a{color:#bcf89e}
+.bio a,.profile a{text-underline-offset:3px}
+.map.offscreen .wheel,.map.offscreen .flow{animation-play-state:paused!important}
+.video-frame{position:relative}
+.video-frame button{position:absolute;inset:0;margin:auto;border-radius:50%;background:#04170ed9;border:1px solid #bcf89e;width:48px;height:48px;display:grid;place-items:center}
+.video-frame button[hidden]{display:none}
+.video-frame button:before{content:"";margin-left:4px;border-left:15px solid #dcffcb;border-block:9px solid transparent}
+.video-frame button:hover{background:#245035}
+.research video:not(:fullscreen){filter:contrast(1.025) saturate(.97) url(#soft-green)}
+@media(max-width:600px){
+  .tabs{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}
+  .tabs button{min-height:44px;padding:6px;font-size:13px}
+  .profile img{width:clamp(56px,18vw,78px)}
+  .profile h1{font-size:clamp(22px,6.4vw,28px)}
+  .research{padding-top:22px}
+  .readout{top:0}
+  .readout span{display:none}
+  .replay{margin-left:auto;min-height:40px}
+  .research .ios-demos figure{flex-basis:74%}
+  .paper-container video[width]{width:48%}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:560px){
+  .hero{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;padding:12px 0 20px}
+  .profile{display:block}
+  .profile img{width:54px;float:left;margin:0 12px 5px 0}
+  .profile h1{font-size:clamp(18px,2.7vw,25px);margin:4px 0}
+  .profile p{clear:both;font-size:13px;line-height:1.4;margin-top:12px}
+  .map{grid-column:2;grid-row:1;width:100%;max-width:111vh;justify-self:center}
+  .research figure{flex-basis:min(70vw,105vh)}
+  .research .ios-demos video{max-height:75vh}
+}
+@media(pointer:coarse){
+  .replay,.gallery-btn,.tabs button{min-height:44px;min-width:44px}
+  .draft,.flow,.comet{filter:none}
+  .research video:not(:fullscreen){filter:contrast(1.025) saturate(.97)}
+}
+#roboriver{margin-top:24px;scroll-margin:18px;--accent:#bafa95;--line:#365743;--ink:#ebf7ec;--quiet:#9bb8ab;color:var(--ink)}
+#roboriver .gallery-bar,#roboriver .gallery-controls,#roboriver figcaption{display:flex;align-items:center;gap:8px}
+#roboriver .gallery-bar{justify-content:space-between;margin-bottom:12px}
+#roboriver .gallery-bar strong{font-size:16px;letter-spacing:-.02em}
+#roboriver .gallery-bar small{display:block;margin-top:5px;letter-spacing:.08em}
+#roboriver small,#roboriver figcaption span{color:var(--quiet);font:11px/1.4 ui-monospace,monospace;text-transform:uppercase}
+#roboriver .gallery-bar span,#roboriver figcaption span{color:var(--accent)}
+#roboriver .gallery-btn{display:grid;place-items:center;padding:0;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;color:var(--accent);font:21px system-ui}
+#roboriver .gallery-btn:disabled{opacity:.34;cursor:default}
+#roboriver .gallery-btn:hover:not(:disabled){background:var(--accent);color:#082012}
+#roboriver .river-cameras{display:flex;gap:2px;padding:3px;border-radius:9px;border:1px solid var(--line)}
+#roboriver .river-cameras button{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;min-height:38px;border:0;border-radius:6px;color:var(--quiet);font:550 13px/1.2 system-ui,sans-serif;white-space:nowrap}
+#roboriver .river-cameras svg{stroke:currentColor;stroke-width:1.3;fill:none}
+#roboriver .river-cameras button:hover{color:var(--accent)}
+#roboriver .river-cameras button[aria-pressed=true]{background:var(--accent);color:#092411}
+#roboriver[data-camera=fish] #river-track video:not(:fullscreen){aspect-ratio:5/4}
+@media(max-width:650px){
+  #roboriver .gallery-bar{flex-wrap:wrap}
+  #roboriver .river-cameras{width:100%;order:3}
+  #roboriver .river-cameras button{flex:1;padding-inline:5px;min-height:40px}
+}
+#river-track{position:relative;display:flex;overflow-x:auto;overscroll-behavior-x:contain;gap:14px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--line) transparent;cursor:grab;padding:0 0 12px;user-select:none;-webkit-user-select:none}
+#river-track:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+#river-track.is-dragging{scroll-snap-type:none;cursor:grabbing}
+#river-track figure{flex:0 0 43%;scroll-snap-align:start;margin:0;min-width:0}
+#river-track .video-frame{position:relative;background:#06110d;border-radius:9px;overflow:hidden}
+#river-track video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;height:auto;background:#06110d}
+#river-track video:fullscreen{height:100%;aspect-ratio:auto}
+#river-track .video-frame button{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;display:grid;place-items:center}
+#river-track .video-frame button[hidden]{display:none}
+#river-track .video-frame button:before{content:"";width:44px;height:44px;margin:0;border-radius:50%;background:#06140ddb;border:1px solid #c1f7a9;grid-area:1/1}
+#river-track .video-frame button:after{content:"";grid-area:1/1;margin-left:4px;border-left:13px solid #dcffcb;border-block:8px solid transparent}
+#river-track .video-frame button:hover:before{background:#205439}
+#river-track button:focus-visible{outline-offset:-3px}
+#river-track figcaption{margin:11px 0 0;line-height:1.32;color:var(--ink);font-size:15px;flex-wrap:wrap;row-gap:3px}
+#river-track figcaption strong{font-weight:550}
+#river-track figcaption small{margin-left:auto;white-space:nowrap}
+@media(max-width:940px){#river-track figure{flex-basis:57%}}
+@media(max-width:600px){
+  #river-track figure{flex-basis:88%}
+  #river-track figcaption{font-size:14px}
+  #roboriver .gallery-bar strong{font-size:14px}
+  #roboriver .gallery-controls{gap:5px}
+  #roboriver .gallery-btn{height:40px;width:40px}
+}
+@media(max-width:440px){#river-track figcaption small{flex-basis:100%;padding-left:22px}}
+@media(orientation:landscape) and (max-height:480px){#river-track figure{flex-basis:48%}}
+</style>
 </head>
-
 <body>
-  <table style="width:100%;max-width:1200px;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-    <tr style="padding:0px">
-      <td style="padding:0px">
-        <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-          <tr style="padding:0px">
-            <td style="padding:2.5%;width:40%;max-width:40%">
-              <a href="images/weiliang_tang.JPG", target="_blank"><img style="width:100%;max-width:100%" alt="profile photo" src="images/research/weiliang-tang-profile.webp" decoding="async" fetchpriority="high" class="hoverZoomLink"></a>
-            </td>
-            <td style="padding:2.5%;width:63%;vertical-align:middle">
-              <p style="text-align:left; display: flex; align-items: center;" >
-                <name style="font-size: 48px;">Weiliang Tang </name>
-              </p>
-              <!-- <p style="font-size: 24px; color: red;">(Website Under Construction)</p> -->
-              <p style="line-height: 1.8em;">Ph.D. Candidate
-                <br>
-                Department of ​Computer Science and Engineering
-                <br>
-                The Chinese University of Hong Kong
-                <br>
-                Office: Room 906, Ho Sin-Hang Engineering Building
-                <br>
-                Email: tangwl1024 [at] gmail.com
-                <br>
-                <a href="https://scholar.google.com/citations?user=Ug311lUAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a> &middot; <a href="https://www.linkedin.com/in/weiliang-tang-87580721b/" target="_blank" rel="noopener">LinkedIn</a>
-              </p>
-              
-              <!-- <p style="text-align:left;">
-                <span class="icon" style="margin: 0.8%;"><a href="https://scholar.google.com/citations?user=TuyGlzwAAAAJ&hl=en", target="_blank"><img src="images/icons/scholar_bbg.png" alt="google scholar"></a></span>
-                <span class="icon" style="margin: 0.8%;"><a href="https://github.com/MeiruiJiang", target="_blank"><img src="images/icons/github_2.png" alt="gitjub"></a></span>
-                <span class="icon" style="margin: 0.8%;"><a href="https://www.linkedin.com/in/meirui-jiang-b9a545186/", target="_blank"><img src="images/icons/linkedin2.png" alt="linkedin"></a></span>
-              </p> -->
-            </td>
-
-          </tr>
-        </tbody></table>
-
-        <heading style="font-size: 32px;">Short Bio</heading>
-        <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-            <tr>
-            <td style="padding-left:20px;width:100%;vertical-align:middle">
-              <p style="color:red">
-              <b>
-              I'm currently on the job market. Please reach out if you think I would be a good fit. Thank you!
-              </b>
-              </p>
-              <p>
-                I am a final-year Ph.D. candidate in the <a href="http://www.cse.cuhk.edu.hk/" target="_blank">Department of Computer Science and Engineering (CSE)</a> at <a href="https://www.cuhk.edu.hk/english/" target="_blank">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/" target="_blank">Prof. Chi-Wing Fu</a>, and currently a Research Intern at <strong>XPENG Robotics</strong> working on 76-DoF full-size dexterous humanoids. Previously, I was a Visiting Scholar at the Mechanical Systems Control Lab, UC Berkeley (hosted by Prof. Masayoshi Tomizuka, Jul. 2024 – Jan. 2025), and received my B.Eng. degree from <a href="https://cuhk.edu.hk/" target="_blank">CUHK</a> in 2021.
-              </p>
-              <p>
-                My research focuses on <strong>Embodied AI</strong> along three core directions:<br>
-                (1) <strong>Scalable Robotic Policy Pre-Training &amp; Post-Training Pipelines</strong> — building automated large-scale whole-body loco-dexterous data synthesis for pre-training, self-evolving simulation post-training, and real-world policy RL, validated on <strong>76-DoF dual-dexterous-hand humanoids</strong>;<br>
-                (2) <strong>Agentic Robotics (early pioneer since the 2024 GPT-4o era)</strong> — pioneering closed-loop robot agents prior to the 2025–2026 wave, spanning geometric-constraint planning (<em>GeoManip</em>), &lt;10s compositional spatial reasoning (<em>SEAM</em>), and multi-turn GRPO post-training (<em>ReasonManip</em>);<br>
-                (3) <strong>Action-Conditioned World Models &amp; Cross-Embodiment Learning</strong> — unifying multimodal understanding, future-frame prediction, and action generation via Mixture-of-Experts (MoE) world models and human-to-robot object-part scene flow.
-                <br><br>
-                My long-term goal is to bring AI into the physical world.
-              </p>
-            </td>
-          </tr>
-        </tbody></table>
-
-        <!-- <heading>News</heading>
-        <table class="news" width="100%" align="center" border="0" cellpadding="0"><tbody>
-          <tr>
-            <td width="100%" valign="center">
-              <nav>
-              <ul style="height: auto; overflow:hidden; overflow-y:scroll; height:250px; width:100%;">
-                <li> [2024-10] One paper on communication-efficient federated learning is accepted by NeurIPS 2024.</li>
-              </ul>
-            </nav>
-            </td>
-          </tr>
-        </tbody></table> -->
-    
-        
-        <section class="research" aria-labelledby="research-title">
-          <h2 id="research-title">Research</h2>
-          <div class="research-tabs" hidden>
-            <button type="button" id="tab-humanoids" aria-controls="panel-humanoids">Scalable Post-Training with Humanoids</button>
-<button type="button" id="tab-embodied-agents" aria-controls="panel-embodied-agents">Agentic Robotics</button>
-<button type="button" id="tab-world-model" aria-controls="panel-world-model">World Models &amp; Policy</button>
-<button type="button" id="tab-simulation" aria-controls="panel-simulation">Pre-Training &amp; Simulation</button>
-<button type="button" id="tab-other" aria-controls="panel-other">3D Vision &amp; Few-Shot</button>
-          </div>
-          <section id="panel-humanoids" class="research-panel">
-  <h3 class="research-category">Scalable Post-Training with Humanoids</h3>
-  <p class="research-description">Scalable real-world policy RL and simulation post-training pipelines, validated on 76-DoF dual-dexterous-hand humanoids.</p>
+<template id="intro-art">
+<div class="prologue" aria-hidden="true" hidden>
+  <div class="intro-backdrop"></div>
+  <svg viewBox="0 0 1200 750" class="draft" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="bearing">
+        <circle r="20"/><circle r="15"/><circle r="11" stroke-dasharray="1 4.75"/><circle r="6"/>
+        <path d="M-4 0h8M0 -4v8"/>
+      </g>
+      <g id="digit">
+        <path d="M-12 2L-13 -27L-9 -50H9L13 -27L12 2ZM-10 -56L-9 -90H9L10 -56ZM-9 -96L-8 -112Q0 -126 8 -112L9 -96Z"/>
+        <path d="M-6 -8L-7 -30L-4 -43H4L7 -30L6 -8ZM-4 -62V-83H4V-62ZM-6 -104H6"/>
+        <rect x="-11" y="-57" width="22" height="9" rx="3"/><rect x="-10" y="-96" width="20" height="8" rx="3"/>
+        <path d="M-5 -57v9m10 0v-9M-5 -96v8m10 0v-8"/>
+        <use href="#bearing" transform="scale(.64)"/>
+      </g>
+      <g id="palm">
+        <path d="M-47 100V69L-65 30L-64 -9L-23 -19L24 -14L66 0L58 65L33 104Z"/>
+        <path d="M-57 10L-31 1L40 0L55 15L46 62L29 90H-28L-51 44ZM-43 14L-27 45L-24 74M-20 6L-9 42L-9 79M14 5L7 39V80M42 14L24 46L20 76"/>
+        <path d="M-39 97L-38 116H35V96ZM-32 117L-47 154H44L31 117ZM-24 124H24L28 147H-27Z"/>
+        <rect x="-44" y="102" width="84" height="10" rx="3"/>
+        <use href="#digit" transform="translate(-51 -6) rotate(-13) scale(1.06)"/>
+        <use href="#digit" transform="translate(-16 -17) rotate(-4) scale(1.15)"/>
+        <use href="#digit" transform="translate(20 -12) rotate(7) scale(1.06)"/>
+        <use href="#digit" transform="translate(53 2) rotate(18) scale(.87)"/>
+        <path d="M-18 81L-45 94L-87 59L-88 32L-67 26L-30 54Z"/>
+        <use href="#digit" transform="translate(-77 43) rotate(-52) scale(.98 .75)"/>
+        <use href="#bearing" transform="translate(-40 72) scale(.84)"/>
+        <path d="M-33 116L-39 142M33 116L38 142M-8 131H8m-16 6H8"/>
+      </g>
+      <g id="limbs">
+        <path d="M45 -206L79 -207L96 -188L90 -135L104 -89L80 -74L63 -121L54 -147Z"/>
+        <path d="M73 -168L83 -164L92 -109L84 -104L74 -131ZM66 -167L70 -129L79 -110"/>
+        <use href="#bearing" transform="translate(73 -183) scale(1.18)"/>
+        <path d="M89 -90L109 -90L121 -60L116 -23L125 2L103 9L87 -26L80 -65Z"/>
+        <path d="M91 -65L108 -70L114 -53L110 -27L115 -8L105 -6L95 -30Z"/>
+        <use href="#bearing" transform="translate(94 -88) scale(.85)"/>
+        <use href="#palm" transform="translate(120 43) rotate(168) scale(-.26 .26)"/>
+        <path d="M2 9L43 -6L65 11L61 58L48 128L19 126L8 67Z"/>
+        <path d="M10 30L26 16L54 21L50 58L39 101H25L18 57ZM19 34L39 30L44 38L35 85H29Z"/>
+        <use href="#bearing" transform="translate(42 8) scale(1.04)"/>
+        <path d="M20 132L55 130L65 170L55 217L58 251H34L24 213L17 170Z"/>
+        <path d="M27 154H53L54 179L47 220H37L28 179ZM39 160V207M34 231H56M34 237H56"/>
+        <use href="#bearing" transform="translate(36 130) scale(.96)"/>
+        <use href="#bearing" transform="translate(46 250) scale(.7)"/>
+        <path d="M30 258L55 255L83 271V279H25L23 267ZM25 272H80M45 260L59 271"/>
+      </g>
+      <g id="torso">
+        <use href="#limbs"/><use href="#limbs" transform="scale(-1 1)"/>
+        <path d="M-17 -231H17V-199H-17ZM-17 -222H17M-17 -215H17M-17 -208H17"/>
+        <path d="M-32 -244L-34 -268Q-33 -294 0 -294Q33 -294 34 -268L32 -244L14 -226H-14Z"/>
+        <path d="M-30 -269Q0 -280 30 -269L26 -253L12 -248H-12L-26 -253ZM-21 -262H21M-17 -242L-11 -234H11L17 -242"/>
+        <circle cx="-16" cy="-262" r="3"/><circle cx="16" cy="-262" r="3"/>
+        <path d="M-68 -186L-36 -209L0 -202L36 -209L68 -186L59 -148L35 -109H-35L-59 -148Z"/>
+        <path d="M-56 -179L-30 -194L0 -187L30 -194L56 -179L49 -156L25 -137H-25L-49 -156ZM-43 -171L-22 -157H22L43 -171M-48 -139L-22 -119H22L48 -139"/>
+        <circle cy="-174" r="7"/><circle cy="-174" r="3"/>
+        <path d="M-35 -109L-26 -84L-30 -53L-41 -32H41L30 -53L26 -84L35 -109Z"/>
+        <path d="M-24 -103L-13 -94H13L24 -103M-24 -90L-13 -81H13L24 -90M-24 -77L-13 -68H13L24 -77M-24 -64L-13 -55H13L24 -64M-36 -42H36"/>
+        <path d="M-38 -38L-55 -17L-35 4L-14 20H14L35 4L55 -17L38 -38ZM-37 -27H37L13 5H-13Z"/>
+      </g>
+      <g id="ur">
+        <path d="M-37 0H37V-11L25 -15V-50H-25V-15L-37 -11ZM-25 -17H25M-25 -25H25"/>
+        <path d="M-13 -41L-97 -166L-70 -184L14 -59ZM-18 -66L-77 -154M-35 -73L-54 -101M-9 -88L-34 -71M-60 -162L-84 -145"/>
+        <path d="M-84 -190L80 -212L84 -187L-78 -164ZM-52 -188L50 -202M-50 -172L52 -186M-50 -194L-47 -168M46 -207L49 -182"/>
+        <use href="#bearing" transform="translate(0 -52) scale(1.32)"/><use href="#bearing" transform="translate(-82 -177) scale(1.15)"/>
+        <path d="M67 -199H97V-157H67ZM69 -181H96M69 -175H96M80 -174H121V-147H80Z"/>
+        <use href="#bearing" transform="translate(82 -200) scale(.99)"/><use href="#bearing" transform="translate(83 -159) scale(.78)"/>
+        <path d="M108 -173H135V-137H108ZM105 -137H138V-130H105ZM111 -130V-112L118 -102V-115L116 -120V-130M132 -130V-112L125 -102V-115L127 -120V-130"/>
+        <use href="#bearing" transform="translate(121 -161) scale(.62)"/>
+      </g>
+      <g id="industrial">
+        <path d="M-68 0H68V-13L47 -23V-51H-47V-23L-68 -13ZM-62 -13H62M-47 -24H47M-47 -33H47"/>
+        <path d="M-48 -50L-42 -91L-20 -107L14 -102L46 -78V-50ZM-40 -55H43"/>
+        <path d="M-15 -65L-76 -141L-117 -234L-65 -256L-1 -157L24 -83Z"/>
+        <path d="M-20 -103L-64 -156L-91 -213L-64 -221L-20 -155ZM-49 -163L-70 -203M-19 -127L-26 -147M-86 -191L-46 -114"/>
+        <path d="M-36 -67L-68 -70L-124 -198L-110 -207L-58 -99L-35 -89ZM-116 -178L-99 -186"/>
+        <path d="M-135 -244L-124 -275L-57 -277L-13 -253L103 -240L134 -219L119 -195L53 -198L-55 -206L-112 -216Z"/>
+        <path d="M-59 -247L-17 -239L88 -229L105 -210L-29 -220ZM-24 -212L58 -204M-134 -249H-165V-219H-126M-151 -248V-219M-142 -248V-219"/>
+        <path d="M-37 -250Q19 -290 94 -254L137 -220M-42 -254Q14 -306 98 -261L143 -222" fill="none"/>
+        <use href="#bearing" transform="translate(-89 -241) scale(1.63)"/>
+        <use href="#bearing" transform="translate(-4 -81) scale(1.48)"/>
+        <path d="M103 -238H147L180 -207V-179L167 -171L115 -198Z"/>
+        <use href="#bearing" transform="translate(126 -216) scale(1.04)"/>
+        <g transform="translate(168 -186) rotate(-34)">
+          <path d="M-15 0H15V31H-15ZM-18 31H18V38H-18ZM-12 38H12L5 56H-5ZM0 56V77"/>
+          <use href="#bearing" transform="scale(.8)"/>
+        </g>
+      </g>
+      <g id="stereo">
+        <path d="M-104 -28L-92 -40H81L105 -26V28L93 38H-93L-104 26ZM-104 -28H90L105 -26M-94 27H94V-27M-30 38V49H30V38M-48 50H48V59H-48Z"/>
+        <use href="#bearing" x="-68"/><use href="#bearing" x="66"/>
+        <circle r="13"/><circle r="7"/><path d="M-43 -10H-24M-43 -4H-24M-43 2H-24M23 10H42M23 4H42M23 -2H42"/>
+        <path fill="none" opacity=".58" stroke-dasharray="4 5" d="M-120 0H120M-68 -49V47M66 -49V47"/>
+      </g>
+      <g id="jaw">
+        <path d="M-18 -99H18V-78H-18ZM-32 -78H32V-66H-32ZM-47 -66H47L54 -57V-4L39 11H-39L-54 -4V-57Z"/>
+        <path d="M-42 -54H42V-38H-42ZM-46 -29H46V-9H-46ZM-33 -50V-42M-23 -50V-42M-13 -50V-42M-3 -50V-42"/>
+        <g id="jawHalf"><path d="M-42 -18H-20V22H-42ZM-39 22H-24V48L-10 61V95H-20L-23 72L-39 58ZM-19 68H-10M-19 75H-10M-19 82H-10"/>
+        <use href="#bearing" transform="translate(-31 4) scale(.38)"/></g><use href="#jawHalf" transform="scale(-1 1)"/>
+      </g>
+      <g id="motor">
+        <path d="M-114 -8H119V8H-114ZM-76 -34L-58 -48H19V48H-58L-76 34Z"/>
+        <path d="M-60 -37H8M-66 -28H8M-68 -19H8M-68 -10H8M-68 0H8M-68 10H8M-68 19H8M-66 28H8M-60 37H8"/>
+        <g id="flange"><ellipse rx="15" ry="54"/><ellipse rx="12" ry="45"/><ellipse rx="8" ry="21"/><ellipse rx="4" ry="12"/><path d="M0 -54V54" stroke-dasharray="1 5"/></g>
+        <use href="#flange" x="19"/><use href="#flange" transform="translate(56) scale(.89)"/><use href="#flange" transform="translate(86) scale(.62)"/>
+        <path d="M-134 0H136M-105 -54H95M-105 54H95" opacity=".6" stroke-dasharray="9 5 2 5"/>
+      </g>
+      <g id="reducer" fill="none">
+        <circle r="92"/><circle r="85"/><circle r="75" stroke-width="7" stroke-dasharray="1 7.12"/>
+        <circle r="65"/><circle r="58"/><circle r="49" stroke-width="3" stroke-dasharray="4 6.26"/>
+        <use href="#bearing" transform="scale(1.7)"/>
+        <g id="rollers"><circle cy="-43" r="7"/><circle cy="43" r="7"/><circle cx="43" r="7"/><circle cx="-43" r="7"/></g>
+        <use href="#rollers" transform="rotate(45)"/>
+        <path d="M-116 0H116M0 -116V116" stroke-dasharray="12 4 2 4" opacity=".5"/>
+      </g>
+      <g id="linkage">
+        <path d="M-107 -13L-65 -32L61 -22L105 -13V13L61 22L-65 32L-107 13ZM-69 -20L65 -11V11L-69 20Z"/>
+        <path d="M-58 -16L-17 15L20 -13L56 10M-58 16L-17 -15L20 13L56 -10"/>
+        <use href="#bearing" x="-95"/><use href="#bearing" x="95"/>
+      </g>
+      <g id="knuckles">
+        <use href="#digit" transform="translate(-49 64) rotate(-14)"/>
+        <use href="#digit" transform="translate(0 52) scale(1.13)"/>
+        <use href="#digit" transform="translate(49 64) rotate(14)"/>
+        <path d="M-48 82H48M-25 75V89M25 75V89" fill="none"/>
+      </g>
+    </defs>
+    <g class="depth mechanics topTrain"></g>
+    <g class="depth mechanics sideTrain"></g>
+    <g class="depth mechanics baseTrain"></g>
+    <g class="accessories"></g>
+    <g class="depth schematics">
+      <circle cx="600" cy="354" r="293" stroke-dasharray="2 8"/>
+      <circle cx="600" cy="354" r="303" stroke-dasharray="132 32 16 38"/>
+      <path d="M600 11V739M38 354H1162M410 60V679M790 60V679M84 60H1116M84 679H1116" stroke-dasharray="10 4 1 4"/>
+      <path d="M551 47H649M551 690H649M389 373H421M779 373H811M592 47V30M608 47V30"/>
+    </g>
+    <g class="math-layer"></g>
+    <g class="depth chassis">
+      <use href="#torso" transform="translate(600 375) scale(1.055)"/>
+      <path class="leader" d="M630 101L674 57H794"/><text x="681" y="49">HUMANOID</text>
+    </g>
+    <g class="depth tooling fanuc">
+      <use href="#industrial" transform="translate(984 550) scale(-1.04 1.04)"/>
+      <path class="leader" d="M1000 535L1055 585H1142"/><text x="1059" y="577">FANUC</text>
+    </g>
+    <g class="depth tooling ur5">
+      <use href="#ur" transform="translate(243 667) scale(1.19)"/>
+      <path class="leader" d="M171 523L119 580H51"/><text x="54" y="571">UR5</text>
+    </g>
+    <g class="depth fingers">
+      <use href="#palm" transform="translate(244 197) rotate(21) scale(1.17)"/>
+      <path class="leader" d="M212 265L150 327H23"/><text x="23" y="317">DEX HAND</text>
+    </g>
+    <g class="depth code-stream">
+      <g transform="rotate(-5) scale(1.68)">
+        <path d="M-260 -114h-17v230h17M250 -114h17v34" fill="none" stroke="#61ff8d"/>
+        <text class="tag" x="-246" y="-91">GeoManip / fridge-grasp.py</text>
+        <g class="code-lines"></g>
+        <rect class="cursor" width="10" height="19" fill="#d6ffad" stroke="none"/>
+      </g>
+    </g>
+    <g class="depth expert-net">
+      <g transform="rotate(5) scale(1.44)">
+        <text y="-150" class="tag">MoE TRANSFORMER</text>
+        <g class="network"></g>
+        <rect x="-201" y="-22" width="402" height="44" rx="6"/>
+        <text y="6">Shared Multimodal Self-Attention</text>
+        <rect x="-220" y="83" width="204" height="65" rx="6"/>
+        <rect x="16" y="83" width="204" height="65" rx="6"/>
+        <text x="-118" y="110">7B · Understanding</text>
+        <text x="-118" y="134">+ Action</text>
+        <text x="118" y="110">7B · Visual</text>
+        <text x="118" y="134">Generation</text>
+      </g>
+    </g>
+    <g class="foreground-code"></g>
+    <g class="depth teeth leftRim"></g>
+    <g class="depth teeth rightRim"></g>
+    <g class="depth teeth lowRim"></g>
+  </svg>
+</div>
+</template>
+<div class="viewport"><main>
+<section class="hero" aria-label="Embodied AI research map">
+  <div class="profile">
+    <img src="data:image/webp;base64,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" alt="Weiliang Tang" width="165" height="165" decoding="async">
+    <h1>Weiliang Tang</h1>
+    <div class="eyebrow">CUHK</div>
+    <p>Ph.D. Candidate<br>Department of Computer Science and Engineering<br>The Chinese University of Hong Kong<br>Email: tangwl1024 [at] gmail.com<br><a href="https://scholar.google.com/citations?user=Ug311lUAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a> &middot; <a href="https://www.linkedin.com/in/weiliang-tang-87580721b/" target="_blank" rel="noopener">LinkedIn</a></p>
+  </div>
+  <div class="map">
+    <div class="scope">
+      <div class="instrument">
+        <div class="readout">
+          <span>Virtual World / Physical World</span>
+          <button class="replay" type="button" aria-label="Replay robotics intro and research paths">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7a6 6 0 1 1 1 5M2 2v5h5"/></svg>Replay
+          </button>
+        </div>
+        <svg class="diagram" role="group" aria-label="Research projects. Select an arrow to jump to the work.">
+          <defs>
+            <clipPath id="crossing"><rect x="419" y="235" width="162" height="168"/></clipPath>
+            <filter id="soft" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8"/></filter>
+            <radialGradient id="bloom"><stop stop-color="#bfffb2" stop-opacity=".72"/><stop offset=".23" stop-color="#60ffb4" stop-opacity=".3"/><stop offset="1" stop-color="#58ffb9" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g class="transmission" aria-hidden="true"></g>
+          <g class="scales" aria-hidden="true"></g>
+          <g class="dust" aria-hidden="true"></g>
+          <g class="paths"></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="bio" aria-labelledby="bio-title">
+  <h2 class="eyebrow" id="bio-title">Short Bio</h2>
+  <p class="availability">
+    <b>
+    I'm currently on the job market. Please reach out if you think I would be a good fit. Thank you!
+    </b>
+    </p>
+    <p>
+    I am a final-year Ph.D. candidate in the <a href="http://www.cse.cuhk.edu.hk/" target="_blank" rel="noopener">Department of Computer Science and Engineering (CSE)</a> at <a href="https://www.cuhk.edu.hk/english/" target="_blank" rel="noopener">The Chinese University of Hong Kong (CUHK)</a>, supervised by <a href="http://www.cse.cuhk.edu.hk/~cwfu/" target="_blank" rel="noopener">Prof. Chi-Wing Fu</a>, and currently a Research Intern at <strong>XPENG Robotics</strong> working on 76-DoF full-size dexterous humanoids. Previously, I was a Visiting Scholar at the Mechanical Systems Control Lab, UC Berkeley (hosted by Prof. Masayoshi Tomizuka, Jul. 2024 – Jan. 2025), and received my B.Eng. degree from <a href="https://cuhk.edu.hk/" target="_blank" rel="noopener">CUHK</a> in 2021.
+    </p>
+  <h2 class="eyebrow" id="focus-title">Research Focus</h2>
+  <ol class="focus" aria-labelledby="focus-title">
+    <li><strong>Agentic Robotics with physical foundation model</strong> — Since 2024, I’ve been building robot agents that plan with geometric constraints (<em>GeoManip</em>), reason about spatial relationships (<em>SEAM</em>), and learn through multi-turn reinforcement learning (<em>ReasonManip</em>).</li>
+    <li><strong>Sim-Real co-RSI</strong> — I study how simulation and real-world experience can help humanoid robots improve their skills.</li>
+  </ol>
+  <p>My long-term goal is to bring AI into the physical world, and evolve together!</p>
+</section>
+<section class="research" id="research" aria-labelledby="research-title">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs><filter id="soft-green" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".986 0 0 0 0
+    0 1 0 0 .010
+    0 0 .994 0 .005
+    0 0 0 1 0"/>
+    </filter></defs>
+  </svg>
+  <h2 class="eyebrow" id="research-title">Research</h2>
+  <div class="tabs research-tabs" hidden>
+    <button type="button" id="tab-humanoids" aria-controls="panel-humanoids">Sim-Real co-RSI with humanoids</button>
+    <button type="button" id="tab-embodied-agents" aria-controls="panel-embodied-agents">Agentic Robotics</button>
+    <button type="button" id="tab-simulation" aria-controls="panel-simulation">RoboRiver</button>
+    <button type="button" id="tab-other" aria-controls="panel-other">Others</button>
+  </div>
+<section id="panel-embodied-agents" class="panel research-panel" hidden>
+  <h3 class="research-category">Agentic Embodied Systems</h3>
+  
   <table class="paper-container"><tbody>
-<tr>
-            <td class="paper-item-img">
-              <video class="research-preview" aria-label="ROVE video preview" data-poster="images/research/rove.jpg" data-src="images/research/rove-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">ROVE: Unlocking Human Interventions for Humanoid Manipulation via Reinforcement Learning</papertitle>
-              <br>
-              Wei Xiao*, <strong>Weiliang Tang</strong>*, Yuying Ge<sup>&dagger;</sup>, Hui Zhou, Yao Mu, Li Zhang, Yixiao Ge
-              <br>
-              <em>CoRL 2026 submission &middot; arXiv, 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2606.17011",  target="_blank">paper</a>] [<a href="https://xpeng-robotics.github.io/rove",  target="_blank">project</a>]
-              <p><a href="images/papers/rove.mp4">Full video</a></p>
-            </p>
-            </td>
-          </tr>
-<tr class="research-project vla-project">
+<tr id="geo" tabindex="-1">
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="GeoManip video preview" data-poster="images/research/geomanip.jpg" data-src="images/research/geomanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>GeoManip: Geometric Constraints as General Interfaces for Robot Manipulation</papertitle><span class="summary"><b>One of the earliest works in agentic robotics.</b> Built in 2024, GeoManip turns language instructions into geometric constraints for closed-loop robot manipulation.</span>
+    <strong>Weiliang Tang</strong>, Jiahui Pan, Yun-Hui Liu, Masayoshi Tomizuka, Li Erran Li, Chi-Wing Fu<sup>&dagger;</sup>, Mingyu Ding
+    <br>
+    <em>Built in 2024 (GPT-4o era) | Preprint: Jan. 2025 | Accepted by International Conference on Intelligent Robots and Systems (<b>IROS</b>), 2026.</em>
+    <br>
+    [<a href="https://arxiv.org/abs/2501.09783" target="_blank" rel="noopener">paper</a>] [<a href="https://geoconstraintmanip.github.io/" target="_blank" rel="noopener">project</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/" target="_blank" rel="noopener">code</a>]
+    <p><a href="videos/geoconst_publication_video.mp4">Full video</a></p>
+    </p>
+    </td>
+    </tr>
+<tr id="seam" tabindex="-1">
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="Rethinking / SEAM video preview" data-poster="images/research/seam.jpg" data-src="images/research/seam-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Rethinking Intermediate Representation for VLM-based Robot Manipulation</papertitle><span class="summary">SEAM breaks spatial reasoning into composable steps, allowing a vision-language model to plan a manipulation task in under 10 seconds.</span>
+    <strong>Weiliang Tang</strong>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by Conference on Computer Vision and Pattern Recognition, (<b>CVPR</b>), 2026.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2511.19315" target="_blank" rel="noopener">paper</a>] [<a href="https://cuhkwilliam.github.io/seam/" target="_blank" rel="noopener">project</a>] 
+    <p><a href="videos/rethinking.mp4">Full video</a></p>
+    </p>
+    </td>
+    </tr>
+<tr id="reason" tabindex="-1">
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="ReasonManip video preview" data-poster="images/research/reasonmanip.jpg" data-src="images/research/reasonmanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Incentivizing Multimodal Reasoning in Large Models for Direct Robot Manipulation</papertitle><span class="summary"><b>One of the earliest robotics projects to combine SFT + GRPO with text as action.</b> At each step, the model reads the scene and writes a 10-DoF gripper target as text for the robot to execute.</span>
+    <strong>Weiliang Tang</strong>*, Dong Jing*, Jia-Hui Pan, Zhiwu Lu, Yun-Hui Liu, Li Erran Li, Mingyu Ding, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2505.12744" target="_blank" rel="noopener">paper</a>] [<a href="https://cuhkwilliam.github.io/reasoning-vlm/" target="_blank" rel="noopener">project</a>] 
+    <p><a href="images/papers/reasonmanip.mp4">Full video</a></p>
+    <p><a href="#ios-demos">iOS App demos</a></p>
+    </p>
+    </td>
+    </tr>
+<tr id="rua" tabindex="-1">
   <td colspan="2">
+    <h3>RUA Foundation Model</h3>
+    <div class="claim" title="To be announced">TBA</div>
+  </td>
+</tr>
+<tr>
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="STAMP-Manip video preview" data-poster="images/research/stamp.jpg" data-src="images/research/stamp-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>STAMP-Manip: A Hybrid Framework with Spatiotemporal Alignment and Monitoring Protocol for Robotic Manipulation</papertitle>
+    <br>
+    Gang Wang, Youpeng Wen, <strong>Weiliang Tang</strong>, Hefeng Zhan, Wei Chen, Xieyuanli Chen, Yun-Hui Liu<sup>&dagger;</sup>
+    <br>
+    <em>Submitted to IEEE Robotics and Automation Letters (<b>RA-L</b>), 2026.</em>
+    <p><a href="images/papers/VLA-VLM.mp4">Full video</a></p>
+    </p>
+    </td>
+    </tr>
+</tbody></table>
+</section>
+<section id="panel-humanoids" class="panel research-panel">
+  <h3 class="research-category">Sim-Real co-RSI with humanoids</h3>
+  <p class="research-description">Scalable simulation post-training and real-world policy RL pipelines, validated on 76-DoF dual-dexterous-hand humanoids.</p>
+  <table class="paper-container"><tbody>
+<tr id="synthesis" tabindex="-1" class="research-project vla-project">
+  <td colspan="2">
+    <div class="claim co-label">Sim-Real co-RSI</div>
     <h3>Towards Scalable Post-Training of Whole-Body Dexterous Robotic Policies via Self-Evolving Data Synthesis</h3>
     <p><em>Submitted to CVPR 2027 (Co-first author).</em> Scalable simulation post-training bootstrapping from a single seed demonstration via self-evolving, failure-guided trajectory synthesis—raising six-task simulation average success from 38.3% to 51.2% at 1.3x human-teleoperation throughput and 28–94x lower cost, and transferring to real-world 76-DoF humanoid tasks including door opening post-trained with only 10 teleoperated demonstrations.</p>
     <div class="gallery-bar">
@@ -127,102 +610,160 @@
     </div>
     <div class="vla-demos" tabindex="0" aria-label="Real-robot and simulation rollouts gallery">
     <figure>
-      <img src="images/research/vla-real-charger-extraction.jpg?v=tba2" alt="Charger extraction on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <img width="100%" data-src="images/research/vla-real-charger-extraction.jpg?v=tba2" alt="Charger extraction on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
       <figcaption>Charger extraction (Real robot · TBA)</figcaption>
     </figure>
     <figure>
-      <img src="images/research/vla-real-block-disassembly.jpg?v=tba2" alt="Block disassembly on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <img width="100%" data-src="images/research/vla-real-block-disassembly.jpg?v=tba2" alt="Block disassembly on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
       <figcaption>Block disassembly (Real robot · TBA)</figcaption>
     </figure>
     <figure>
-      <img src="images/research/vla-real-door-opening.jpg?v=tba2" alt="Door opening on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <img width="100%" data-src="images/research/vla-real-door-opening.jpg?v=tba2" alt="Door opening on the real robot (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
       <figcaption>Door opening (Real robot · post-trained w/ only 10 teleop demos · TBA)</figcaption>
     </figure>
     <figure class="vla-sim-card">
-      <img src="images/research/vla-post-training.jpg?v=tba2" alt="Six simulated task rollouts (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
+      <img width="100%" data-src="images/research/vla-post-training.jpg?v=tba2" alt="Six simulated task rollouts (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
       <figcaption>Simulation (6 tasks · TBA)</figcaption>
     </figure>
     </div>
     <p><em>Full supplementary video: TBA (available after Jan. 1, 2027)</em></p>
   </td>
 </tr>
+<tr id="rove" tabindex="-1">
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="ROVE video preview" data-poster="images/research/rove.jpg" data-src="images/research/rove-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>ROVE: Unlocking Human Interventions for Humanoid Manipulation via Reinforcement Learning</papertitle><span class="summary">ROVE uses human interventions during reinforcement learning to improve humanoid manipulation.</span>
+    Wei Xiao*, <strong>Weiliang Tang</strong>*, Yuying Ge<sup>&dagger;</sup>, Hui Zhou, Yao Mu, Li Zhang, Yixiao Ge
+    <br>
+    <em>CoRL 2026 submission &middot; arXiv, 2026.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2606.17011" target="_blank" rel="noopener">paper</a>] [<a href="https://xpeng-robotics.github.io/rove" target="_blank" rel="noopener">project</a>]
+    <p><a href="images/papers/rove.mp4">Full video</a></p>
+    </p>
+    </td>
+    </tr>
 </tbody></table>
 </section>
-<section id="panel-embodied-agents" class="research-panel">
-  <h3 class="research-category">Agentic Embodied Systems</h3>
-  <p class="research-description">Early pioneer since the 2024 GPT-4o era—from one of the earliest closed-loop embodied agents (GeoManip, built in 2024) to &lt;10s compositional spatial reasoning (SEAM) and multi-turn GRPO post-training (ReasonManip).</p>
+<section id="panel-simulation" class="panel research-panel" hidden>
+  <h3 class="research-category">RoboRiver</h3>
+  <p class="research-description">Automated large-scale data synthesis for robotic policy pre-training, 76-DoF humanoid simulation, and mobile interfaces for robot interaction.</p>
   <table class="paper-container"><tbody>
-<tr>
-              <td class="paper-item-img">
-                <video class="research-preview" aria-label="GeoManip video preview" data-poster="images/research/geomanip.jpg" data-src="images/research/geomanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-              </td>
-              <td width="55%" valign="middle">
-                <p style="line-height: 1.8em;">
-                <papertitle style="font-size: 22px;">GeoManip: Geometric Constraints as General Interfaces for Robot Manipulation</papertitle>
-                <br>
-                <strong>Weiliang Tang</strong>, Jiahui Pan, Yun-Hui Liu, Masayoshi Tomizuka, Li Erran Li, Chi-Wing Fu<sup>&dagger;</sup>, Mingyu Ding
-                <br>
-                <em>Built in 2024 (GPT-4o era) | Preprint: Jan. 2025 | Accepted by International Conference on Intelligent Robots and Systems (<b>IROS</b>), 2026.</em>
-                <br>
-                [<a href="https://arxiv.org/abs/2501.09783",  target="_blank">paper</a>] [<a href="https://geoconstraintmanip.github.io/" target="_blank" rel="noopener">project</a>] [<a href="https://github.com/CUHKWilliam/GeoManip-release/",  target="_blank">code</a>]
-                <p><a href="videos/geoconst_publication_video.mp4">Full video</a></p>
-              </p>
-              </td>
-            </tr>
-<tr>
-            <td class="paper-item-img">
-              <video class="research-preview" aria-label="Rethinking / SEAM video preview" data-poster="images/research/seam.jpg" data-src="images/research/seam-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">Rethinking Intermediate Representation for VLM-based Robot Manipulation</papertitle>
-              <br>
-              <strong>Weiliang Tang</strong>, Jialin Gao, Jia-Hui Pan, Gang Wang, Li Erran Li, Yun-Hui Liu, Mingyu Ding, Pheng-Ann Heng, Chi-Wing Fu<sup>&dagger;</sup>
-              <br>
-              <em>Accepted by Conference on Computer Vision and Pattern Recognition, (<b>CVPR</b>), 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2511.19315",  target="_blank">paper</a>] [<a href="https://cuhkwilliam.github.io/seam/" target="_blank" rel="noopener">project</a>] 
-              <p><a href="./videos/rethinking.mp4">Full video</a></p>
-            </p>
-            </td>
-          </tr>
-<tr>
-            <td class="paper-item-img">
-              <video class="research-preview" aria-label="ReasonManip video preview" data-poster="images/research/reasonmanip.jpg" data-src="images/research/reasonmanip-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">Incentivizing Multimodal Reasoning in Large Models for Direct Robot Manipulation</papertitle>
-              <br>
-              <strong>Weiliang Tang</strong>*, Dong Jing*, Jia-Hui Pan, Zhiwu Lu, Yun-Hui Liu, Li Erran Li, Mingyu Ding, Chi-Wing Fu<sup>&dagger;</sup>
-              <br>
-              <em> Accepted by International Conference on Intelligent Robots and Systems, (<b>IROS</b>), 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2505.12744",  target="_blank">paper</a>] [<a href="https://cuhkwilliam.github.io/reasoning-vlm/" target="_blank" rel="noopener">project</a>] 
-              <p><a href="images/papers/reasonmanip.mp4">Full video</a></p>
-              <p><a href="#panel-simulation">iOS App demos</a></p>
-            </p>
-            </td>
-          </tr>
-<tr>
-            <td class="paper-item-img">
-              <video class="research-preview" aria-label="STAMP-Manip video preview" data-poster="images/research/stamp.jpg" data-src="images/research/stamp-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">STAMP-Manip: A Hybrid Framework with Spatiotemporal Alignment and Monitoring Protocol for Robotic Manipulation</papertitle>
-              <br>
-              Gang Wang, Youpeng Wen, <strong>Weiliang Tang</strong>, Hefeng Zhan, Wei Chen, Xieyuanli Chen, Yun-Hui Liu<sup>&dagger;</sup>
-              <br>
-              <em>Submitted to IEEE Robotics and Automation Letters (<b>RA-L</b>), 2026.</em>
-              <p><a href="images/papers/VLA-VLM.mp4">Full video</a></p>
-            </p>
-            </td>
-          </tr>
+<tr id="sim" tabindex="-1" class="research-project simulation-project">
+  <td><h3>RoboRiver: Scalable Data Synthesis &amp; 76-DoF Humanoid Simulation Pipeline</h3>
+    <p>Built a high-fidelity 76-DoF humanoid simulation and automated whole-body loco-dexterous data synthesis pipeline for robotic policy pre-training—spanning agent-driven real-to-sim asset generation (&lt;10 min via Blender &amp; Isaac Sim agent skills), whole-body &amp; dual 22-DoF dexterous-hand teleoperation (NOITOM, MANUS, and Meta Quest active perception at 30 FPS), an Isaac Sim &harr; Unreal Engine rendering bridge, and closed-loop policy evaluation.</p>
+    <div id="roboriver" role="region" aria-label="RoboRiver video gallery">
+      <div class="gallery-bar">
+        <div class="river-count"><strong>ET2 <span> / </span> Skin v4</strong><small>12 clips · 2 views</small></div>
+        <div class="river-cameras" role="group" aria-label="Camera view">
+          <button type="button" data-camera="third" aria-pressed="true" aria-controls="river-track"><svg width="17" height="16" viewBox="0 0 18 16" aria-hidden="true"><rect x="1" y="3" width="10" height="10" rx="2"/><path d="M11 6l6-3v10l-6-3"/></svg>Third-person</button>
+          <button type="button" data-camera="fish" aria-pressed="false" aria-controls="river-track"><svg width="17" height="16" viewBox="0 0 18 16" aria-hidden="true"><circle cx="9" cy="8" r="7"/><ellipse cx="9" cy="8" rx="3.5" ry="7"/><path d="M2 8h14"/></svg>Fisheye</button>
+        </div>
+        <div class="gallery-controls">
+          <button class="gallery-btn" type="button" aria-label="Previous videos" aria-controls="river-track" data-dir="-1" disabled>←</button>
+          <button class="gallery-btn" type="button" aria-label="Next videos" aria-controls="river-track" data-dir="1">→</button>
+        </div>
+      </div>
+      <div id="river-track" class="vla-demos" tabindex="0" aria-label="ET2 videos, swipe or use arrow keys">
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Conveyor sorting, Teleop" data-fish-lite="images/research/roboriver-conveyor-lite.mp4" data-fish-poster="images/research/roboriver-conveyor-fish.webp" data-fish-src="images/research/roboriver-conveyor-fish.mp4" data-poster="images/research/roboriver-conveyor.webp" data-src="images/research/roboriver-conveyor.mp4"></video>
+          <figcaption><span>01</span><strong>Conveyor sorting</strong><small>Teleop · 8s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Tray balancing, Teleop" data-fish-lite="images/research/roboriver-balance-lite.mp4" data-fish-poster="images/research/roboriver-balance-fish.webp" data-fish-src="images/research/roboriver-balance-fish.mp4" data-poster="images/research/roboriver-balance.webp" data-src="images/research/roboriver-balance.mp4"></video>
+          <figcaption><span>02</span><strong>Tray balancing</strong><small>Teleop · 20s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Turntable pickup, Teleop" data-fish-lite="images/research/roboriver-turntable-lite.mp4" data-fish-poster="images/research/roboriver-turntable-fish.webp" data-fish-src="images/research/roboriver-turntable-fish.mp4" data-poster="images/research/roboriver-turntable.webp" data-src="images/research/roboriver-turntable.mp4"></video>
+          <figcaption><span>03</span><strong>Turntable pickup</strong><small>Teleop · 7s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Block separation, Teleop" data-fish-lite="images/research/roboriver-blocks-lite.mp4" data-fish-poster="images/research/roboriver-blocks-fish.webp" data-fish-src="images/research/roboriver-blocks-fish.mp4" data-poster="images/research/roboriver-blocks.webp" data-src="images/research/roboriver-blocks.mp4"></video>
+          <figcaption><span>04</span><strong>Block separation</strong><small>Teleop · 14s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Bottle opening, Teleop" data-fish-lite="images/research/roboriver-cap-lite.mp4" data-fish-poster="images/research/roboriver-cap-fish.webp" data-fish-src="images/research/roboriver-cap-fish.mp4" data-poster="images/research/roboriver-cap.webp" data-src="images/research/roboriver-cap.mp4"></video>
+          <figcaption><span>05</span><strong>Bottle opening</strong><small>Teleop · 9s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Light switch, Teleop" data-fish-lite="images/research/roboriver-lamp-lite.mp4" data-fish-poster="images/research/roboriver-lamp-fish.webp" data-fish-src="images/research/roboriver-lamp-fish.mp4" data-poster="images/research/roboriver-lamp.webp" data-src="images/research/roboriver-lamp.mp4"></video>
+          <figcaption><span>06</span><strong>Light switch</strong><small>Teleop · 7s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Tennis ball catch, Teleop" data-fish-lite="images/research/roboriver-tennis-lite.mp4" data-fish-poster="images/research/roboriver-tennis-fish.webp" data-fish-src="images/research/roboriver-tennis-fish.mp4" data-poster="images/research/roboriver-tennis.webp" data-src="images/research/roboriver-tennis.mp4"></video>
+          <figcaption><span>07</span><strong>Tennis ball catch</strong><small>Teleop · 5s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Pen insertion, Teleop" data-fish-lite="images/research/roboriver-pen-lite.mp4" data-fish-poster="images/research/roboriver-pen-fish.webp" data-fish-src="images/research/roboriver-pen-fish.mp4" data-poster="images/research/roboriver-pen.webp" data-src="images/research/roboriver-pen.mp4"></video>
+          <figcaption><span>08</span><strong>Pen insertion</strong><small>Teleop · 8s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Stamping paper, Teleop" data-fish-lite="images/research/roboriver-stamp-lite.mp4" data-fish-poster="images/research/roboriver-stamp-fish.webp" data-fish-src="images/research/roboriver-stamp-fish.mp4" data-poster="images/research/roboriver-stamp.webp" data-src="images/research/roboriver-stamp.mp4"></video>
+          <figcaption><span>09</span><strong>Stamping paper</strong><small>Teleop · 19s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Utility knife, Teleop" data-fish-lite="images/research/roboriver-knife-lite.mp4" data-fish-poster="images/research/roboriver-knife-fish.webp" data-fish-src="images/research/roboriver-knife-fish.mp4" data-poster="images/research/roboriver-knife.webp" data-src="images/research/roboriver-knife.mp4"></video>
+          <figcaption><span>10</span><strong>Utility knife</strong><small>Teleop · 14s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Serving bread, Teleop" data-fish-lite="images/research/roboriver-bread-lite.mp4" data-fish-poster="images/research/roboriver-bread-fish.webp" data-fish-src="images/research/roboriver-bread-fish.mp4" data-poster="images/research/roboriver-bread.webp" data-src="images/research/roboriver-bread.mp4"></video>
+          <figcaption><span>11</span><strong>Serving bread</strong><small>Teleop · 19s</small></figcaption>
+        </figure>
+        <figure>
+          <video class="research-preview" muted loop playsinline preload="none" aria-label="Bottle opening, Augmented" data-fish-lite="images/research/roboriver-cap_aug-lite.mp4" data-fish-poster="images/research/roboriver-cap_aug-fish.webp" data-fish-src="images/research/roboriver-cap_aug-fish.mp4" data-poster="images/research/roboriver-cap_aug.webp" data-src="images/research/roboriver-cap_aug.mp4"></video>
+          <figcaption><span>12</span><strong>Bottle opening</strong><small>Augmented · 12s</small></figcaption>
+        </figure>
+      </div>
+    </div>
+  </td>
+</tr>
+<tr id="ios-demos" class="research-project simulation-project">
+  <td>
+    <h3>iOS App for Robot Interaction</h3>
+    <p>Two demos show the AR interface on an iPhone and text-driven robot control in the iPhone simulator. Developed with Yibin Liu (Leo).</p>
+    <div class="ios-demos">
+    <figure>
+    <video class="research-preview" aria-label="iOS app AR demo on a physical iPhone" data-poster="images/research/ios-ar.jpg" data-src="images/research/ios-ar.mp4" muted loop playsinline preload="none"></video>
+    <figcaption>AR on iPhone</figcaption>
+    </figure>
+    <figure>
+    <video class="research-preview" aria-label="iOS app demo in the iPhone simulator" data-poster="images/research/ios-simulator.jpg" data-src="images/research/ios-simulator.mp4" muted loop playsinline preload="none"></video>
+    <figcaption>iPhone simulator</figcaption>
+    </figure>
+    </div>
+  </td>
+</tr>
+  <tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/ue.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Virtual Training Data Generation Pipeline with Unreal Engine 4
+    </papertitle>
+    <br>
+    <strong>Weiliang Tang</strong>
+    <br>
+    <em>Project done in HKCLR, 2021</em>
+    <br>
+    <p >
+    <video controls width="46%" playsinline loop preload="none" muted data-low="images/research/roboriver-ue1-lite.mp4">
+    <source src="videos/ue1.mp4" type="video/mp4">
+    </video>
+    <video controls width="46%" playsinline loop preload="none" muted data-low="images/research/roboriver-ue2-lite.mp4">
+    <source src="videos/ue2.mp4" type="video/mp4">
+    </video>
+    </p>
+    </p>
+    </td>
+    </tr>
 </tbody></table>
 </section>
-<section id="panel-world-model" class="research-panel">
-  <h3 class="research-category">World Models &amp; Robotic Policy</h3>
+<section id="panel-other" class="panel research-panel" hidden>
+<section id="panel-world-model" aria-labelledby="world-heading">
+  <h3 id="world-heading">World Models &amp; Policy</h3>
   <p class="research-description">Action-conditioned Mixture-of-Experts (MoE) world models, cross-embodiment object-part scene flow, latent motion tokens, and multi-horizon action chunking.</p>
   <table class="paper-container"><tbody>
 <tr class="research-project">
@@ -233,302 +774,1116 @@
   </td>
 </tr>
 <tr>
-                <td class="paper-item-img">
-                  <video class="research-preview" aria-label="Object-part scene flow video preview" data-poster="images/research/scene-flow.jpg" data-src="images/research/scene-flow-preview.mp4?v=3" muted loop playsinline preload="none"></video>
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                  <papertitle style="font-size: 22px;">Embodiment-Agnostic Action Planning via Object-Part Scene Flow
-                  </papertitle>
-                  <br>
-                  <strong>Weiliang Tang</strong>, Jia-Hui Pan, Wei Zhan, Jianshu Zhou, Huaxiu Yao, Yun-Hui Liu, Masayoshi Tomizuka, Mingyu Ding<sup>&dagger;</sup>, and Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by International Conference on Robotics and Automation, (<b>ICRA</b>), 2025.</em>
-                  <br>
-                  [<a href="https://www.arxiv.org/pdf/2409.10032",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/EmbodiedAgnosticPlanner",  target="_blank">code</a>] 
-                  <p><a href="videos/embodi-agnostic_publication_video.mp4">Full video</a></p>
-                </p>
-                </td>
-            </tr>
-<tr>
-              <td class="paper-item-img">
-                <video class="research-preview" aria-label="Moto real-robot demos: pick and place, laptop closing, and disassembly" data-poster="images/research/moto.jpg?v=9" data-src="images/research/moto-preview.mp4?v=9" muted loop playsinline preload="none"></video>
-              </td>
-              <td width="55%" valign="middle">
-                <p style="line-height: 1.8em;">
-                <papertitle style="font-size: 22px;">Moto: Latent Motion Token as the Bridging Language for Robot Manipulation
-                </papertitle>
-                <br>
-                Yi Chen, Yuying Ge, <strong>Weiliang Tang</strong>, Yizhuo Li, Yixiao Ge, Mingyu Ding, Ying Shan, Xihui Liu<sup>&dagger;</sup>
-                <br>
-                <em>Accepted by International Conference on Computer Vision (<b>ICCV</b>), 2025 (<b>Oral</b>).</em>
-                <br>
-                [<a href="https://arxiv.org/pdf/2412.04445",  target="_blank">paper</a>] 
-                [<a href="https://github.com/TencentARC/Moto",  target="_blank">code</a>] [<a href="https://chenyi99.github.io/moto/">project and demos</a>]
-                <p>Real-robot demos: pick and place, laptop closing, and disassembly.</p>
-                <p><img src="images/papers/moto_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-              </p>
-              </td>
-          </tr>
-<tr>
-            <td class="paper-item-img">
-              <img src="images/papers/mixture-of-horizon.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-            </td>
-            <td width="55%" valign="middle">
-              <p style="line-height: 1.8em;">
-              <papertitle style="font-size: 22px;">Mixture of Horizons in Action Chunking</papertitle>
-              <br>
-              Dong Jing, Gang Wang, Jiaqi Liu, <strong>Weiliang Tang</strong>, Zelong Sun, Yunchao Yao, Zhenyu Wei, Yun-Hui Liu, Zhiwu Lu, Mingyu Ding
-              <br>
-              <em>Accepted by The International Conference on Machine Learning, (<b>ICML</b>), 2026.</em>
-              <br>
-              [<a href="https://arxiv.org/pdf/2511.19433",  target="_blank">paper</a>] [<a href="https://timsty1.github.io/moh/",  target="_blank">project</a>]
-              <p style="margin:8px 0 4px 0;"><em>Real-world demos (π₀+MoH) (4x speed):</em></p>
-              <p style="100%">
-                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                      <source src="images/papers/records_moh/RealWorld_videos/pour_milk/pi0gate/00_success.mp4" type="video/mp4">
-                  </video>
-                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                      <source src="images/papers/records_moh/RealWorld_videos/put_bread_into_bowl/pi0gate/00_success.mp4" type="video/mp4">
-                  </video>
-                  <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                      <source src="images/papers/records_moh/RealWorld_videos/put_pen_in_drawer_and_close_the_drawer/pi0gate/01_success.mp4" type="video/mp4">
-                  </video>
-              </p>
-              <p style="margin:0; font-size:12px;">
-                  <span style="display:inline-block; width:23%; text-align:center;">pour_milk</span>
-                  <span style="display:inline-block; width:23%; text-align:center;">put_bread_into_bowl</span>
-                  <span style="display:inline-block; width:23%; text-align:center;">put_pen_in_drawer_and_close_the_drawer</span>
-              </p>
-            </p>
-            </td>
-          </tr>
-</tbody></table>
-</section>
-<section id="panel-simulation" class="research-panel">
-  <h3 class="research-category">Robotic Policy Pre-Training &amp; Simulation</h3>
-  <p class="research-description">Automated large-scale data synthesis for robotic policy pre-training, 76-DoF humanoid simulation, and mobile interfaces for robot interaction.</p>
-  <table class="paper-container"><tbody>
-<tr class="research-project simulation-project">
-  <td>
-    <h3>iOS App for Robot Interaction</h3>
-    <p>Two demos show the AR interface on an iPhone and text-driven robot control in the iPhone simulator. Developed with Yibin Liu (Leo).</p>
-    <div class="ios-demos">
-      <figure>
-        <video class="research-preview" aria-label="iOS app AR demo on a physical iPhone" data-poster="images/research/ios-ar.jpg" data-src="images/research/ios-ar.mp4" muted loop playsinline preload="none"></video>
-        <figcaption>AR on iPhone</figcaption>
-      </figure>
-      <figure>
-        <video class="research-preview" aria-label="iOS app demo in the iPhone simulator" data-poster="images/research/ios-simulator.jpg" data-src="images/research/ios-simulator.mp4" muted loop playsinline preload="none"></video>
-        <figcaption>iPhone simulator</figcaption>
-      </figure>
-    </div>
-  </td>
-</tr>
-<tr class="research-project simulation-project">
-  <td><h3>Scalable Data Synthesis &amp; 76-DoF Humanoid Simulation Pipeline</h3>
-    <p>Built a high-fidelity 76-DoF humanoid simulation and automated whole-body loco-dexterous data synthesis pipeline for robotic policy pre-training—spanning agent-driven real-to-sim asset generation (&lt;10 min via Blender &amp; Isaac Sim agent skills), whole-body &amp; dual 22-DoF dexterous-hand teleoperation (NOITOM, MANUS, and Meta Quest active perception at 30 FPS), an Isaac Sim &harr; Unreal Engine rendering bridge, and closed-loop policy evaluation.</p>
-    <div class="gallery-bar">
-      <p class="simulation-view-label">Whole-body teleoperation and task planning demos &middot; TBA (available after Jan. 1, 2027) &middot; Drag or scroll horizontally</p>
-      <div class="gallery-controls" aria-label="Simulation gallery navigation">
-        <button type="button" class="gallery-btn" data-dir="-1" aria-label="Scroll left">&larr;</button>
-        <button type="button" class="gallery-btn" data-dir="1" aria-label="Scroll right">&rarr;</button>
-      </div>
-    </div>
-    <div class="simulation-demos" tabindex="0" aria-label="76-DoF Humanoid Simulation Gallery">
-      <figure>
-        <img src="images/research/humanoid-simulation.jpg?v=tba2" alt="Bottle-cap manipulation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
-        <figcaption>Bottle-cap manipulation (TBA)</figcaption>
-      </figure>
-      <figure>
-        <img src="images/research/teleop-trash.jpg?v=tba2" alt="Trash-bin interaction (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
-        <figcaption>Trash-bin interaction (TBA)</figcaption>
-      </figure>
-      <figure>
-        <img src="images/research/teleop-coffee.jpg?v=tba2" alt="Coffee machine operation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
-        <figcaption>Coffee machine operation (TBA)</figcaption>
-      </figure>
-      <figure>
-        <img src="images/research/park-walk.jpg?v=tba2" alt="Walking in a park (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
-        <figcaption>Walking in a park (TBA)</figcaption>
-      </figure>
-      <figure>
-        <img src="images/research/banana.jpg?v=tba2" alt="Banana manipulation (TBA, available after Jan. 1, 2027)" loading="lazy" decoding="async">
-        <figcaption>Banana manipulation (TBA)</figcaption>
-      </figure>
-    </div>
-  </td>
-</tr>
-  <tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/ue.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">Virtual Training Data Generation Pipeline with Unreal Engine 4
-                    </papertitle>
-                  <br>
-                <strong>Weiliang Tang</strong>
-                  <br>
-                  <em>Project done in HKCLR, 2021</em>
-                  <br>
-                  <p style="100%">
-                    <video controls width="46% " playsinline=" " loop preload="none" muted="true">
-                        <source src="videos/ue1.mp4" type="video/mp4">
-                    </video>
-                    <video controls width="46% " playsinline=" " loop preload="none" muted="true">
-                        <source src="videos/ue2.mp4" type="video/mp4">
-                    </video>
-                    </p>
-                </p>
-                </td>
-            </tr>
-</tbody></table>
-</section>
-<section id="panel-other" class="research-panel">
-  <h3 class="research-category">3D Vision &amp; Few-Shot Learning</h3>
-  <p class="research-description">Prior work on 3D point cloud detection, autonomous driving, and few-shot perception.</p>
-            <table class="paper-container"><tbody>
-
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/TNNLS.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                  <papertitle style="font-size: 22px;">Overcoming Support Dilution for Robust Few-shot Semantic Segmentation
-                  </papertitle>
-                  <br>
-                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Submitted to IEEE Transactions on Neural Networks and Learning Systems (<b>TNNLS</b>), 2025.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2501.13529",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/SupportDilusion",  target="_blank">code</a>] 
-                  <p><img src="images/papers/TNNLS_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                </p>
-                </td>
-            </tr>
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/nips.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">Prototypical Variational Autoencoder for Few-shot 3D Point Cloud Object Detection
-                    </papertitle>
-                  <br>
-                  <strong>Weiliang Tang*</strong>, Biqi Yang*, Xianzhi Li, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by Conference on Neural Information Processing Systems (<b>NeurIPS</b>), 2023.</em>
-                  <br>
-                  [<a href="https://openreview.net/pdf?id=fljrZsJ2I8",  target="_blank">paper</a>] 
-                  [<a href="https://github.com/CUHKWilliam/Prototypical-VAE",  target="_blank">code</a>] 
-                  <p><img src="images/papers/nips_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                </p>
-                </td>
-            </tr>
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/arxiv.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SKU-Patch: Towards Efficient Instance Segmentation for Unseen Objects in Auto-Store
-                    </papertitle>
-                  <br>
-                  Biqi Yang*, <strong>Weiliang Tang*</strong>, Xiaojie Gao, Xianzhi Li, Yun-Hui Liu, Chi-Wing Fu, Pheng-Ann Heng<sup>&dagger;</sup>
-                  <br>
-                  <em>Submitted to arXiv, 2023.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2311.04645" target="_blank">paper</a>] 
-                  <!-- [<a href="",  target="_blank">code</a>]  -->
-                  <p><img src="images/papers/arxiv_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                    <p style="100%">
-                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                            <source src="videos/sku-patch1.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                            <source src="videos/sku-patch2.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                            <source src="videos/sku-patch3.mp4" type="video/mp4">
-                        </video>
-                        <video controls width="23% " playsinline=" " loop preload="none" muted="true">
-                            <source src="videos/sku-patch4.mp4" type="video/mp4">
-                        </video>
-                    </p>
-                </p>
-                </td>
-            </tr>
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/cvpr.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
-                    </papertitle>
-                  <br>
-                  Wu Zheng, <strong>Weiliang Tang</strong>, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by Conference on Computer Vision and Pattern Recognition (<b>CVPR</b>), 2021.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2104.09804",  target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD",  target="_blank">code</a>] 
-                  <p><img src="images/papers/cvpr_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                </p>
-                </td>
-            </tr>
-<tr>
-                <td class="paper-item-img">
-                  <img src="images/papers/AAAI.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async">
-                </td>
-                <td width="55%" valign="middle">
-                  <p style="line-height: 1.8em;">
-                    <papertitle style="font-size: 22px;">CIA-SSD: Confident IoU-Aware Single-Stage Object Detector From Point Cloud
-                    </papertitle>
-                  <br>
-                  Wu Zheng, <strong>Weiliang Tang</strong>, Sijin Chen, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
-                  <br>
-                  <em>Accepted by The Association for the Advancement of Artificial Intelligence (<b>AAAI</b>), 2021.</em>
-                  <br>
-                  [<a href="https://arxiv.org/pdf/2012.03015" target="_blank">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD" target="_blank">code</a>] 
-                  <p><img src="images/papers/AAAI_exp.png" alt="clean-usnob" width="100%" loading="lazy" decoding="async"></p>
-                </p>
-                </td>
-            </tr>
-
-</tbody></table>
-</section>
-          <p class="research-note">* denotes a co-first author. <sup>&dagger;</sup> denotes a corresponding author.</p>
-        </section>
-
-        <table class="news" width="100%" align="center" border="0" cellpadding="0"><tbody>
-          <tr>
-            <td width="100%" valign="center">
-              <subheading style="font-size: 32px;">Teaching Experience</subheading>
-              <ul style="height: auto;">
-                <li>2021-2022 &ensp;Fall &ensp;&emsp;&nbsp;​Introduction to Algorithm(CSCI 3160).</li>
-                <li>2021-2022 &ensp;Spring &ensp;Principle of Software Engineering (CSCI 3180).</li>
-              </ul>
-            </td>
-          </tr>
-        </tbody></table>
-        
-        <footer>
-          <p style="text-align:center"> © Weiliang Tang | Last updated: Dec 2026</p>
-          <p style="text-align:center;font-size:small;">
-            Design and source code from <a style="font-size:small;" href="https://meriuijiang.github.io", target="_blank">Meirui Jiang's website</a>.
-          </a></p>
-        </footer>
-
-
-      </td>
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="Object-part scene flow video preview" data-poster="images/research/scene-flow.jpg" data-src="images/research/scene-flow-preview.mp4?v=3" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Embodiment-Agnostic Action Planning via Object-Part Scene Flow
+    </papertitle>
+    <br>
+    <strong>Weiliang Tang</strong>, Jia-Hui Pan, Wei Zhan, Jianshu Zhou, Huaxiu Yao, Yun-Hui Liu, Masayoshi Tomizuka, Mingyu Ding<sup>&dagger;</sup>, and Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by International Conference on Robotics and Automation, (<b>ICRA</b>), 2025.</em>
+    <br>
+    [<a href="https://www.arxiv.org/pdf/2409.10032" target="_blank" rel="noopener">paper</a>] 
+    [<a href="https://github.com/CUHKWilliam/EmbodiedAgnosticPlanner" target="_blank" rel="noopener">code</a>] 
+    <p><a href="videos/embodi-agnostic_publication_video.mp4">Full video</a></p>
+    </p>
+    </td>
     </tr>
-  </table>
-  <script src="research-tabs.js?v=6" defer></script>
-    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c4433e9ee8364808a5c3441af5d81e91"}'></script>
-  </body>
+<tr>
+    <td class="paper-item-img">
+    <video class="research-preview" aria-label="Moto real-robot demos: pick and place, laptop closing, and disassembly" data-poster="images/research/moto.jpg?v=9" data-src="images/research/moto-preview.mp4?v=9" muted loop playsinline preload="none"></video>
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Moto: Latent Motion Token as the Bridging Language for Robot Manipulation
+    </papertitle>
+    <br>
+    Yi Chen, Yuying Ge, <strong>Weiliang Tang</strong>, Yizhuo Li, Yixiao Ge, Mingyu Ding, Ying Shan, Xihui Liu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by International Conference on Computer Vision (<b>ICCV</b>), 2025 (<b>Oral</b>).</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2412.04445" target="_blank" rel="noopener">paper</a>] 
+    [<a href="https://github.com/TencentARC/Moto" target="_blank" rel="noopener">code</a>] [<a href="https://chenyi99.github.io/moto/">project and demos</a>]
+    <p>Real-robot demos: pick and place, laptop closing, and disassembly.</p>
+    <p><img data-src="images/papers/moto_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    </p>
+    </td>
+    </tr>
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/mixture-of-horizon.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Mixture of Horizons in Action Chunking</papertitle>
+    <br>
+    Dong Jing, Gang Wang, Jiaqi Liu, <strong>Weiliang Tang</strong>, Zelong Sun, Yunchao Yao, Zhenyu Wei, Yun-Hui Liu, Zhiwu Lu, Mingyu Ding
+    <br>
+    <em>Accepted by The International Conference on Machine Learning, (<b>ICML</b>), 2026.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2511.19433" target="_blank" rel="noopener">paper</a>] [<a href="https://timsty1.github.io/moh/" target="_blank" rel="noopener">project</a>]
+    <p style="margin:8px 0 4px 0;"><em>Real-world demos (π₀+MoH) (4x speed):</em></p>
+    <p >
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="images/papers/records_moh/RealWorld_videos/pour_milk/pi0gate/00_success.mp4" type="video/mp4">
+    </video>
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="images/papers/records_moh/RealWorld_videos/put_bread_into_bowl/pi0gate/00_success.mp4" type="video/mp4">
+    </video>
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="images/papers/records_moh/RealWorld_videos/put_pen_in_drawer_and_close_the_drawer/pi0gate/01_success.mp4" type="video/mp4">
+    </video>
+    </p>
+    <p style="margin:0; font-size:12px;">
+    <span style="display:inline-block; width:23%; text-align:center;">pour_milk</span>
+    <span style="display:inline-block; width:23%; text-align:center;">put_bread_into_bowl</span>
+    <span style="display:inline-block; width:23%; text-align:center;">put_pen_in_drawer_and_close_the_drawer</span>
+    </p>
+    </p>
+    </td>
+    </tr>
+</tbody></table>
+</section>
+<section aria-labelledby="vision-heading">
+  <h3 id="vision-heading">3D Vision &amp; Few-Shot Learning</h3>
+  <p class="research-description">Prior work on 3D point cloud detection, autonomous driving, and few-shot perception.</p>
+    <table class="paper-container"><tbody>
 
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/TNNLS.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Overcoming Support Dilution for Robust Few-shot Semantic Segmentation
+    </papertitle>
+    <br>
+    <strong>Weiliang Tang*</strong>, Biqi Yang*, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Submitted to IEEE Transactions on Neural Networks and Learning Systems (<b>TNNLS</b>), 2025.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2501.13529" target="_blank" rel="noopener">paper</a>] 
+    [<a href="https://github.com/CUHKWilliam/SupportDilusion" target="_blank" rel="noopener">code</a>] 
+    <p><img data-src="images/papers/TNNLS_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    </p>
+    </td>
+    </tr>
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/nips.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>Prototypical Variational Autoencoder for Few-shot 3D Point Cloud Object Detection
+    </papertitle>
+    <br>
+    <strong>Weiliang Tang*</strong>, Biqi Yang*, Xianzhi Li, Pheng-Ann Heng, Yun-Hui Liu, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by Conference on Neural Information Processing Systems (<b>NeurIPS</b>), 2023.</em>
+    <br>
+    [<a href="https://openreview.net/pdf?id=fljrZsJ2I8" target="_blank" rel="noopener">paper</a>] 
+    [<a href="https://github.com/CUHKWilliam/Prototypical-VAE" target="_blank" rel="noopener">code</a>] 
+    <p><img data-src="images/papers/nips_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    </p>
+    </td>
+    </tr>
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/arxiv.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>SKU-Patch: Towards Efficient Instance Segmentation for Unseen Objects in Auto-Store
+    </papertitle>
+    <br>
+    Biqi Yang*, <strong>Weiliang Tang*</strong>, Xiaojie Gao, Xianzhi Li, Yun-Hui Liu, Chi-Wing Fu, Pheng-Ann Heng<sup>&dagger;</sup>
+    <br>
+    <em>Submitted to arXiv, 2023.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2311.04645" target="_blank" rel="noopener">paper</a>] 
+    <!-- [<a href="" target="_blank" rel="noopener">code</a>]  -->
+    <p><img data-src="images/papers/arxiv_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    <p >
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="videos/sku-patch1.mp4" type="video/mp4">
+    </video>
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="videos/sku-patch2.mp4" type="video/mp4">
+    </video>
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="videos/sku-patch3.mp4" type="video/mp4">
+    </video>
+    <video controls width="23% " playsinline=" " loop preload="none" muted="true">
+    <source src="videos/sku-patch4.mp4" type="video/mp4">
+    </video>
+    </p>
+    </p>
+    </td>
+    </tr>
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/cvpr.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>SE-SSD: Self-Ensembling Single-Stage Object Detector From Point Cloud
+    </papertitle>
+    <br>
+    Wu Zheng, <strong>Weiliang Tang</strong>, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by Conference on Computer Vision and Pattern Recognition (<b>CVPR</b>), 2021.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2104.09804" target="_blank" rel="noopener">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD" target="_blank" rel="noopener">code</a>] 
+    <p><img data-src="images/papers/cvpr_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    </p>
+    </td>
+    </tr>
+<tr>
+    <td class="paper-item-img">
+    <img data-src="images/papers/AAAI.png" alt="" width="100%" loading="lazy" decoding="async">
+    </td>
+    <td width="55%" valign="middle">
+    <p >
+    <papertitle>CIA-SSD: Confident IoU-Aware Single-Stage Object Detector From Point Cloud
+    </papertitle>
+    <br>
+    Wu Zheng, <strong>Weiliang Tang</strong>, Sijin Chen, Li Jiang, Chi-Wing Fu<sup>&dagger;</sup>
+    <br>
+    <em>Accepted by The Association for the Advancement of Artificial Intelligence (<b>AAAI</b>), 2021.</em>
+    <br>
+    [<a href="https://arxiv.org/pdf/2012.03015" target="_blank" rel="noopener">paper</a>] [<a href="https://github.com/Vegeta2020/SE-SSD" target="_blank" rel="noopener">code</a>] 
+    <p><img data-src="images/papers/AAAI_exp.png" alt="" width="100%" loading="lazy" decoding="async"></p>
+    </p>
+    </td>
+    </tr>
+
+</tbody></table>
+</section>
+</section>
+</section>
+</main></div>
+<script>
+const $ = selector => document.querySelector(selector);
+const map = $('.map'), page = $('main'), diagram = $('.diagram');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const introMs = 1500;
+const beatMs = 1000;
+const orbitMs = 2400;
+const works = [
+  {key:'geo', target:'agentic', name:'GeoManip'},
+  {key:'seam', target:'agentic', name:'Rethinking / SEAM'},
+  {key:'reason', target:'agentic', name:'ReasonManip'},
+  {key:'rua', target:'agentic', name:'RUA Foundation Model'},
+  {key:'rove', target:'physical', name:'ROVE'},
+  {key:'sim', target:'sandbox', name:'RoboRiver'},
+  {key:'synthesis', target:'pipeline', name:'Self-Evolving Data Synthesis'}
+];
+const beats = ['agentic','physical','sandbox','pipeline'].map(target => works.filter(w => w.target === target));
+const duration = beatMs * beats.length;
+let frame, start, compact, mapVisible=true;
+
+function highlight(work) {
+  for (const w of works) {
+    const linked = work?.key === 'synthesis' && w.key === 'sim';
+    w.group.classList.toggle('active', w === work || linked);
+  }
+}
+function openWork(w) {
+  if (map.classList.contains('drawing')) finish();
+  selectResearchTab(panels.indexOf(w.article.closest('.research-panel')));
+  w.article.classList.add('selected');
+  w.article.focus({preventScroll:true});
+  const destination = w.key === 'sim' ? $('#roboriver') : w.article;
+  if (w.key === 'sim' && /^https?:$/.test(location.protocol)) history.replaceState(null, '', '#roboriver');
+  destination.scrollIntoView({block:destination.offsetHeight > innerHeight ? 'start' : 'center',behavior:reduced.matches ? 'auto' : 'smooth'});
+}
+for (const w of works) {
+  w.article = document.getElementById(w.key);
+  const group = w.group = document.createElementNS('http://www.w3.org/2000/svg','g');
+  group.setAttribute('class','work');
+  group.dataset.target = w.target;
+  group.setAttribute('tabindex','0');
+  group.setAttribute('aria-label',w.name);
+  group.setAttribute('role','button');
+  group.setAttribute('aria-controls',w.key);
+  group.style.setProperty('--period', w.target==='pipeline'?'4.4s':'3.2s');
+  group.style.setProperty('--lag', (-works.indexOf(w)*.67)+'s');
+  group.innerHTML = `<path class="hit"/>${w.target==='pipeline'?'<path class="bridge"/>':''}
+    <path class="aura"/><path class="trace"/><path class="flow" pathLength="1000"/>
+    <path class="comet"/><circle class="source" r="4.7"/>
+    <g class="head"><circle class="flare" r="29" fill="url(#bloom)"/><path class="tip" d="M0 0L-19 -6.5L-14 0L-19 6.5Z"/></g>
+    <g class="words"></g>`;
+  $('.paths').append(group);
+  for (const part of ['hit','line','head','aura','comet','words','flare']) {
+    w[part] = group.querySelector('.'+(part === 'line' ? 'trace' : part));
+  }
+  group.addEventListener('pointerenter', () => { if (!map.classList.contains('drawing')) highlight(w); });
+  group.addEventListener('pointerleave', () => highlight(null));
+  group.addEventListener('focus', () => highlight(w));
+  group.addEventListener('blur', () => highlight(null));
+  group.addEventListener('click', () => openWork(w));
+  group.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWork(w); }
+  });
+}
+
+function label(x,y,value,cls='label') {
+  return `<text class="${cls}" x="${x}" y="${y}">${value}</text>`;
+}
+function setRoute(w,d,words) {
+  w.bridge=w.group.querySelector('.bridge');
+  for (const path of w.group.querySelectorAll('.hit,.trace,.aura,.comet,.flow,.bridge')) path.setAttribute('d',d);
+  w.words.innerHTML = words;
+  w.length = w.line.getTotalLength();
+  const p = w.line.getPointAtLength(0);
+  w.group.querySelector('.source').setAttribute('transform',`translate(${p.x} ${p.y})`);
+  w.progress = -1;
+}
+
+// Clip the rising and falling cubics at a different point for each paper.
+// This keeps the four lanes parallel while stepping their entry and exit marks.
+function split(points,t) {
+  const lerp=(a,b)=>a.map((n,i)=>n+(b[i]-n)*t);
+  const [a,b,c,d]=points;
+  const ab=lerp(a,b), bc=lerp(b,c), cd=lerp(c,d);
+  const u=lerp(ab,bc), v=lerp(bc,cd), point=lerp(u,v);
+  return [[a,ab,u,point],[point,v,cd,d]];
+}
+function icon(x,y,sim) {
+  const cube = '<path d="M0 -30L27 -15V15L0 30L-27 15V-15ZM-27 -15L0 0L27 -15M0 0V30"/><path opacity=".55" d="M-18 -20L9 -5V25M-9 -25L18 -10V20M18 -20L-9 -5V25M9 -25L-18 -10V20M-27 -5L0 10L27 -5M-27 5L0 20L27 5"/>';
+  const globe = '<g transform="rotate(-21)"><circle r="29"/><ellipse rx="13" ry="29"/><ellipse rx="24" ry="29"/><path d="M-29 0H29M0 -29V29M-25 -14Q0 -7 25 -14M-25 14Q0 7 25 14M-17 -23Q0 -19 17 -23M-17 23Q0 19 17 23"/></g>';
+  return `<g class="icons" transform="translate(${x} ${y})">${sim ? cube : globe}</g>`;
+}
+// A shared pitch of 3 units per tooth fixes both the centre spacing and speed.
+// All tooth counts are even. A half-pitch offset puts a gap opposite a tooth.
+function gear(x,y,teeth,reverse=false,pace=1.25,internal=false) {
+  const r=3*teeth, step=2*Math.PI/teeth;
+  const xy=(radius,angle)=>[radius*Math.cos(angle),radius*Math.sin(angle)].map(v=>v.toFixed(2)).join(' ');
+  const profile=[[-.48,-7.5],[-.32,-7.5],[-.26,-2],[-.15,5.6],[-.12,6],
+                 [.12,6],[.15,5.6],[.26,-2],[.32,-7.5],[.48,-7.5]];
+  let rim='', spokes='';
+  for(let i=0;i<teeth;i++) {
+    for(const [offset,height] of profile) rim+=(rim?'L':'M')+xy(r+(internal?-height:height),(i+offset)*step);
+  }
+  if(internal){
+    return `<g fill="none"><path d="${rim}Z"/><circle r="${r+13}"/><circle r="${r+24}"/>
+      <circle r="${r+18}" stroke-dasharray="2 6" opacity=".65"/>
+      ${Array.from({length:12},(_,i)=>`<circle transform="rotate(${i*30})" cy="${r+18}" r="3.5"/>`).join('')}</g>`;
+
+  }
+  const count=teeth>=32?8:6;
+  for(let i=0;i<count;i++){
+    spokes+=`<g transform="rotate(${i*360/count})">
+      <path d="M${r*.23} ${-r*.078}L${r*.73} ${-r*.045}V${r*.045}L${r*.23} ${r*.078}Z" fill="currentColor" fill-opacity=".22"/>
+      <circle cx="${r*.78}" r="${r*.024}"/></g>`;
+  }
+  return `<g transform="translate(${x} ${y}) rotate(${reverse?180/teeth:0})">
+    <g class="${pace?'wheel':'pinion'}" style="--turn:${teeth*pace}s;--rotation:${reverse?-360:360}deg">
+      <path d="${rim}Z M${r*.73} 0 a${r*.73} ${r*.73} 0 1 1 ${-1.46*r} 0 a${r*.73} ${r*.73} 0 1 1 ${1.46*r} 0Z"
+        fill="currentColor" fill-opacity=".26" fill-rule="evenodd"/>
+      <circle r="${r-11}" opacity=".68"/><circle r="${r*.68}" stroke-dasharray="1 5"/>
+      ${spokes}<circle r="${r*.25}" stroke-width="2"/><circle r="${r*.17}"/><circle r="${r*.1}" stroke-dasharray="2 4"/>
+    </g></g>`;
+}
+$('.transmission').innerHTML =
+  gear(48,98,42) + gear(234,98,20,true) + gear(234,266,36) +
+  gear(935,534,46) + gear(725,534,24,true) + gear(725,366,32);
+
+let intro, draft, planes;
+function mountIntro() {
+  intro = $('#intro-art').content.firstElementChild.cloneNode(true);
+  document.body.prepend(intro);
+  draft = $('.draft');
+  const openingGear=(x,y,n,reverse=false)=>gear(x,y,n,reverse,.28);
+  $('.topTrain').innerHTML = openingGear(913,113,44) + openingGear(1111,113,22,true) + openingGear(913,-91,24,true);
+  $('.sideTrain').innerHTML = openingGear(371,212,32,true) + openingGear(371,368,20) + openingGear(371,530,34,true);
+  $('.baseTrain').innerHTML = openingGear(846,635,42,true) + openingGear(1038,635,22);
+  $('.leftRim').innerHTML = openingGear(-24,117,52) + openingGear(-24,345,24,true);
+  $('.rightRim').innerHTML = openingGear(1173,469,48) + openingGear(1173,697,28,true);
+  $('.lowRim').innerHTML = openingGear(149,793,48) + openingGear(365,793,24,true);
+
+  // Each assembly keeps its own optical axis. Position is the resting point
+  // in the frame, and entry is a displacement from it, in drawing units.
+  function plane(name, pivot, position, entry, from, until, depth, alpha=1) {
+    return {node:$('.'+name), pivot, position, entry, from, until, depth, alpha};
+  }
+  // Each interval includes its own arrival, uninterrupted recession and fade.
+  planes = [
+    plane('leftRim',[-24,180],[.015,.29],[-280,-60],-100,315,.72,.56),
+    plane('fingers',[216,194],[.20,.27],[-580,-190],-55,485,.66),
+    plane('topTrain',[970,100],[.76,.09],[120,-350],100,540,.48,.45),
+    plane('fanuc',[970,413],[.80,.55],[615,100],290,820,.63),
+    plane('sideTrain',[371,368],[.312,.53],[-630,230],365,745,.42,.27),
+    plane('lowRim',[216,793],[.18,1.02],[-80,295],490,895,.67,.48),
+    plane('chassis',[600,375],[.464,.46],[-48,-750],625,1160,.52),
+    plane('schematics',[600,354],[.464,.45],[-30,-360],655,1090,.41,.23),
+    plane('baseTrain',[906,635],[.75,.91],[170,340],770,1200,.54,.38),
+    plane('ur5',[245,536],[.21,.74],[-215,480],960,introMs,.59),
+    plane('rightRim',[1173,545],[.998,.71],[320,110],1030,1390,.7,.48)
+  ];
+  // Secondary parts share the same perspective track as the full assemblies.
+  // Each row sets the part, resting point, approach vector, time window and pose.
+  const accessories = [
+    ['planetary',.82,.56,410,90,-115,460,12,1.24,.85],
+    ['knuckles',.50,.18,  40,-320, -85, 395,  33,1.05,.49],
+    ['motor',   .47,.78, -70, 420, -30, 535, -27,1.18,.70],
+    ['linkage', .13,.82,-460, 230,  80, 570,  49, .88,.46],
+    ['jaw',     .50,.30, 150,-370, 205, 795,  32,1.30,.70],
+    ['stereo',  .16,.20,-370,-180, 270, 855, -18,1.08,.61],
+    ['planetary',.53,.81,120,330,300,875,11,.81,.74],
+    ['motor',   .92,.13, 360,-175, 420, 950,  31, .91,.47],
+    ['linkage', .14,.36,-425, -70, 520,1105, -41,1.27,.62],
+    ['planetary',.775,.28,300,-320,590,1170,-14,1.11,.76],
+    ['knuckles',.87,.70, 370, 240, 680,1225,  61,1.18,.58],
+    ['motor',   .25,.83,-220, 360, 755,1240,  14, .93,.51],
+    ['stereo',  .57,.17, -80,-330, 875,1420,  11,1.28,.66],
+    ['jaw',     .79,.49, 470,  70, 945,1490, -37,1.40,.67],
+    ['planetary',.16,.215,-220,-190,945,1490,20,.95,.79],
+    ['linkage', .52,.84, 115, 350,1080,introMs,-20,1.07,.49]
+  ];
+  // Shared engineering drawings. Only the moving members get their own transform.
+  draft.querySelector('defs').insertAdjacentHTML('beforeend',`
+    <g id="annulus">${gear(0,0,44,false,0,true)}</g>
+    <g id="sun">${gear(0,0,20,false,0)}</g>
+    <g id="satellite">${gear(0,0,12,true,0)}</g>
+    <g id="pulley" fill="none">
+      <circle r="43"/><circle r="37" stroke-width="4" stroke-dasharray="3 6.68"/>
+      <circle r="30"/><use href="#bearing" transform="scale(.68)"/>
+      <path d="M-30 0H30M0 -30V30M-21 -21L21 21M-21 21L21 -21"/>
+    </g>
+    <g id="pinion16">${gear(0,0,16,false,0)}</g>`);
+  const mechanisms = {
+    planetary:`<use href="#annulus"/><g class="drive"><use href="#sun"/></g>
+      <g class="carrier">${[0,90,180,270].map(a=>`<g transform="rotate(${a}) translate(96 0)">
+        <use class="planet" href="#satellite"/><circle r="4" fill="currentColor"/></g>`).join('')}
+        <path opacity=".52" d="M96 0L0 96L-96 0L0 -96Z" stroke-dasharray="8 4"/></g>`,
+    piston:`<path d="M-9 -44H152V44H-9M8 -34H145V34H8M-159 0H171" stroke-dasharray="6 3"/>
+      <circle cx="-93" r="55"/><circle cx="-93" r="49" stroke-dasharray="1 5"/>
+      <use href="#bearing" x="-93"/><g class="slider"><path d="M-19 -30H28V30H-19ZM11 -30V30M19 -30V30M28 -9H89V9H28"/></g>
+      <g class="crank"><path d="M0 -7H38V7H0Z"/><circle cx="38" r="10"/></g>
+      <g class="rod"><path d="M0 -8L145 -5V5L0 8Z"/><circle r="6"/><circle cx="145" r="9"/></g>`,
+    belt:`<rect x="-126" y="-46" width="252" height="92" rx="46"/>
+      <rect class="treads" x="-130" y="-50" width="260" height="100" rx="50" stroke-width="5" stroke-dasharray="3 6"/>
+      <g transform="translate(-80 0)"><use class="drive" href="#pulley"/></g>
+      <g transform="translate(80 0)"><use class="follower" href="#pulley"/></g>
+      <path d="M-80 0H80M0 -62V62" opacity=".65" stroke-dasharray="5 6"/>`,
+    rack:`<g transform="translate(0 -18)"><use class="drive" href="#pinion16"/></g>
+      <g class="rail"><path d="M-151 47V37${'h4l3 -13h5l3 13h3.85'.repeat(16)}v10Z"/></g>
+      <path d="M-160 53H160M-141 59H141M-70 52V72H-48V52M48 52V72H70V52"/>`
+  };
+  accessories.push(
+    ['reducer',.64,.28,240,-350,-135,410,17,1.35,.41],
+    ['belt',.72,.78,210,370,140,725,-18,1.28,.4],
+    ['motor',.87,.41,470,-70,495,1085,-24,1.32,.44],
+    ['planetary',.38,.57,-345,240,840,1460,9,.93,.42],
+    ['piston',.87,.875,320,300,-65,490, -26,1.05,.65],
+    ['belt',.12,.72,-345,190,195,690,  36,1.1,.64],
+    ['rack',.26,.12,-115,-300,515,1025,-14,.91,.66],
+    ['piston',.108,.64,-320,205,645,1055,61,.78,.51],
+    ['belt',.69,.72,190,355,920,1440,-38,1.07,.62],
+    ['rack',.91,.15,280,-275,1035,1480,24,.84,.58]
+  );
+  $('.accessories').innerHTML=accessories.map(([part,,,,,,,angle,size],i)=>
+    `<g class="depth part${i}"><g transform="rotate(${angle}) scale(${size})" fill="none">
+      ${mechanisms[part] || `<use href="#${part}"/>`}</g></g>`).join('');
+  accessories.forEach(([part,x,y,dx,dy,from,until,,,alpha],i)=>{
+    const item=plane('part'+i,[0,0],[x,y],[dx,dy],from,until,.44+(i%4)*.055,alpha);
+    if (mechanisms[part]) item.animate=motion(item.node,part);
+    planes.push(item);
+  });
+  function motion(group,kind){
+    const find=cls=>group.querySelector('.'+cls);
+    const rotate=(node,deg)=>node.setAttribute('transform',`rotate(${deg})`);
+    const drive=find('drive'), carrier=find('carrier'), planets=group.querySelectorAll('.planet');
+    const slider=find('slider'), crank=find('crank'), rod=find('rod');
+    const follower=find('follower'), treads=find('treads'), rail=find('rail');
+    return t=>{
+      if(kind==='planetary'){
+        // 20-tooth sun, fixed 44-tooth annulus and four 12-tooth planets.
+        const angle=t*96;
+        rotate(carrier,angle);
+        rotate(drive,angle*64/20);
+        for(const planet of planets) rotate(planet,-angle*44/12);
+      } else if(kind==='piston'){
+        const angle=t*2*Math.PI, x=-93+38*Math.cos(angle), y=38*Math.sin(angle);
+        const lengthX=Math.sqrt(145**2-y**2);
+        crank.setAttribute('transform',`translate(-93 0) rotate(${t*360})`);
+        rod.setAttribute('transform',`translate(${x} ${y}) rotate(${Math.atan2(-y,lengthX)*180/Math.PI})`);
+        slider.setAttribute('transform',`translate(${x+lengthX} 0)`);
+      } else if(kind==='belt'){
+        rotate(drive,t*300); rotate(follower,t*300);
+        treads.style.strokeDashoffset=-50*t*300*Math.PI/180;
+      } else {
+        const travel=48*Math.sin(t*2*Math.PI);
+        rotate(drive,-travel*180/(48*Math.PI));
+        rail.setAttribute('transform',`translate(${travel} 0)`);
+      }
+    };
+  }
+  // GeoManip-release 916f349, demo/public/assets/fridge-grasp.py (excerpts).
+  const sourceLines=[
+    'import numpy as np',
+    'def principal_direction(points, *, normal=False):',
+    '    _, vectors = np.linalg.eigh(np.cov(points.T))',
+    '    return vectors[:, 0 if normal else -1]',
+    '',
+    'def stage_1_subgoal_constraint1():',
+    '    return grasp("the handle of the fridge")'
+  ];
+  const codePlane=plane('code-stream',[0,0],[.49,.34],[105,-470],-45,793,.54);
+  function typeCode(item,lines,x,y,step,advance){
+    const rows=lines.map((line,i)=>{
+      const row=document.createElementNS('http://www.w3.org/2000/svg','text');
+      row.setAttribute('x',x);
+      row.setAttribute('y',y+i*step);
+      item.node.querySelector('.code-lines').append(row);
+      return row;
+    });
+    const cursor=item.node.querySelector('.cursor');
+    const characters=lines.join('\n').length;
+    let lastCharacter=-1;
+    item.animate=t=>{
+      const count=Math.floor(Math.min(1,t/.57)*characters);
+      if(count===lastCharacter) return;
+      lastCharacter=count;
+      let remaining=count;
+      rows.forEach((row,i)=>{
+        const line=lines[i];
+        const text=line.slice(0,Math.max(0,remaining));
+        if(row.textContent!==text) row.textContent=text;
+        const typing=remaining>=0 && remaining<=line.length;
+        row.classList.toggle('typed',typing);
+        if(typing) cursor.setAttribute('transform',`translate(${x+remaining*advance} ${y-15+i*step})`);
+        remaining-=line.length+1;
+      });
+    };
+  }
+  typeCode(codePlane,sourceLines,-247,-56,27,10.84);
+
+  // Additional short listings and attention diagrams travel independently.
+  function mathLayer(name,position,entry,from,until,angle,scale,content,front=false){
+    $(front?'.foreground-code':'.math-layer').insertAdjacentHTML('beforeend',`<g class="depth ${name}">
+      <g transform="rotate(${angle}) scale(${scale})">${content}</g></g>`);
+    const item=plane(name,[0,0],position,entry,from,until,.52,front ? .96 : .76);
+    planes.push(item);
+    return item;
+  }
+  function listing(name,tag,position,entry,from,until,angle,lines,front=false){
+    const item=mathLayer(name,position,entry,from,until,angle,front ? 1.88 : 1.42,
+      `<text class="tag" x="-171" y="-62">${tag}</text><path d="M-184 -77V64" opacity=".65"/>
+      <g class="code-lines"></g><rect class="cursor" width="9" height="18" fill="#ccffa0"/>`,front);
+    typeCode(item,lines,-171,-33,24,10.24);
+  }
+  listing('projectQKV','Q / K / V',[.37,.53],[-160,345],-130,420,6,
+   ['q = x @ W_q','k = x @ W_k','v = x @ W_v','d_k = k.size(-1)']);
+  listing('attentionScores','SCALED DOT PRODUCT',[.66,.14],[240,-320],204,841,4,
+   ['scores = q @ k.transpose(-2, -1)','scores = scores / d_k**0.5','weights = scores.softmax(dim=-1)','head = weights @ v']);
+  listing('hingeAxis','GeoManip / hinge',[.165,.545],[-480,0],510,1105,-8,
+   ['origin = hinge.mean(axis=0)','_, vectors = np.linalg.eigh(','    np.cov(hinge.T))','axis = vectors[:, -1]']);
+  listing('residualCode','ATTENTION / RESIDUAL',[.405,.315],[-80,-430],924,1500,-3,
+   ['z = norm(x)','heads = attention(z)','x = x + out_proj(heads)','x = x + mlp(norm(x))']);
+
+  // Foreground code crosses the mechanism silhouettes as it recedes.
+  listing('graspCost','GeoManip / GRASP',[.68,.64],[475,125],-100,435,5,
+   ['def stage_1_subgoal_constraint1():','    return grasp(','        "the handle of the fridge"', '    )'],true);
+  listing('keyCache','SELF-ATTENTION / KV CACHE',[.31,.52],[-525,95],255,854,-6,
+   ['k = cat([past_k, k], dim=-2)','v = cat([past_v, v], dim=-2)','scores = q @ k.mT','y = softmax(scores * scale, -1) @ v'],true);
+  listing('ffnGate','TRANSFORMER / FFN',[.63,.67],[455,255],580,1110,6,
+   ['gate = silu(gate_proj(x))','hidden = gate * up_proj(x)','out = down_proj(hidden)','x = residual + out'],true);
+  listing('mergeHeads','MULTI-HEAD / OUTPUT',[.32,.61],[-440,230],950,1500,-4,
+   ['heads = weights @ value','heads = heads.transpose(1, 2)','y = heads.reshape(B, T, -1)','return out_proj(y)'],true);
+  function attentionGrid(name,pos,entry,from,until,angle){
+    let grid='<text class="tag" x="-85" y="-94">SOFTMAX(QKᵀ/√d)</text>';
+    for(let i=0;i<12;i++) for(let j=0;j<12;j++){
+      const strength=Math.exp(-Math.abs(i-j)*.85)+.39*(1+Math.sin(i*5+j*11))/2;
+      grid+=`<rect x="${j*14-84}" y="${i*14-84}" width="11" height="11" rx="1" opacity="${Math.min(1,.07+strength*.8).toFixed(2)}"/>`;
+    }
+    const item=mathLayer(name,pos,entry,from,until,angle,1.48,
+      `<g stroke="none" fill="#84ffc1">${grid}</g><path class="scan" d="M-91 0H91" stroke="#ecffb8" stroke-width="2"/>`);
+    const scan=item.node.querySelector('.scan');
+    item.animate=t=>scan.setAttribute('transform',`translate(0 ${165*t-84})`);
+  }
+  attentionGrid('scoresA',[.66,.68],[280,390],-80,525,8);
+  attentionGrid('scoresB',[.88,.78],[395,330],676,1270,-9);
+
+  function heads(name,pos,entry,from,until,angle){
+    let nodes='', arcs='';
+    for(let i=0;i<8;i++){
+      const x=i*35-122.5;
+      nodes+=`<rect x="${x-12}" y="32" width="24" height="21" rx="3"/>`;
+      for(const j of [1,3,6]){
+        const end=j*35-122.5;
+        arcs+=`<path pathLength="100" d="M${x} 31Q${(x+end)/2} ${-22-Math.abs(end-x)*.46} ${end} 31"/>`;
+      }
+    }
+    const item=mathLayer(name,pos,entry,from,until,angle,1.46,
+      `<text class="tag" x="-128" y="-80">MULTI-HEAD ATTENTION</text>
+       <g opacity=".45">${arcs}</g><g class="signals" stroke="#c9ff8a" stroke-dasharray="7 93">${arcs}</g>${nodes}`);
+    const signals=item.node.querySelector('.signals');
+    item.animate=t=>signals.style.strokeDashoffset=-t*175;
+  }
+  heads('headsA',[.25,.81],[-260,330],65,639,-5);
+  heads('headsB',[.59,.77],[30,440],680,1330,7);
+
+  const netPlane=plane('expert-net',[0,0],[.65,.48],[530,-110],755,1495,.54);
+  let wires='';
+  for (let i=0;i<10;i++){
+    const x=(i-4.5)*39;
+    const end=(x<0?-118:118)+(i%5-2)*29;
+    const path=`M${x} -100 C${x} -66 ${x*.76} -58 ${x*.76} -22 M${x*.76} 22 C${x*.76} 56 ${end} 47 ${end} 83`;
+    wires+=`<rect x="${x-13}" y="-124" width="26" height="24" rx="3"/>
+      <path class="wire" d="${path}"/><path class="pulse" pathLength="100" d="${path}"/>`;
+  }
+  $('.network').innerHTML=wires;
+  const pulses=document.querySelectorAll('.network .pulse');
+  netPlane.animate=t=>pulses.forEach((line,i)=>line.style.strokeDashoffset=i*7-t*235);
+  planes.push(codePlane,netPlane);
+}
+
+function releaseIntro() {
+  intro?.remove();
+  intro = draft = planes = null;
+}
+const clamp01=n=>Math.max(0,Math.min(1,n));
+function smooth(t) { t=clamp01(t); return t*t*(3-2*t); }
+let screenW, screenH;
+function frameIntro() {
+  const aspect=intro.clientWidth/Math.max(1,intro.clientHeight);
+  screenW=Math.max(1200,750*aspect);
+  screenH=Math.max(750,1200/aspect);
+  draft.setAttribute('viewBox',`0 0 ${screenW} ${screenH}`);
+}
+function retreat(elapsed) {
+  if (elapsed>=introMs) { releaseIntro(); return; }
+  // Only the dark backing dissolves to reveal the live page.
+  intro.style.setProperty('--backdrop',1-smooth((elapsed-1080)/(introMs-1080)));
+  for (const {node,pivot,position,entry,from,until,depth,alpha,animate} of planes) {
+    const t=clamp01((elapsed-from)/(until-from));
+    const opacity=alpha*smooth(t/.09)*(1-smooth((t-.52)/.48));
+    node.style.opacity=opacity;
+    if (!opacity) continue;
+    animate?.(t);
+    // One constant-speed move in Z. Fading changes brightness only.
+    const z0=1-depth, z1=1.92;
+    const scale=1/(z0+(z1-z0)*t);
+    const near=((scale-1/z1)/(1/z0-1/z1))**2;
+    const x=screenW*position[0]+entry[0]*near;
+    const y=screenH*position[1]+entry[1]*near;
+    const tilt=near*(position[0]-.5)*10;
+    node.setAttribute('transform',`translate(${x} ${y}) scale(${scale}) rotate(${tilt}) translate(${-pivot[0]} ${-pivot[1]})`);
+  }
+}
+
+// The page comes into focus behind the departing drawings. The last frame
+// is the native layout, with no lateral recentering or second zoom.
+function settlePage(elapsed) {
+  const t=clamp01(elapsed/(introMs+duration));
+  const near=(1-t)**2.45;
+  page.style.transform=`perspective(1500px) translateZ(${615*near}px) rotateX(${3.2*near}deg) rotateY(${-3.8*near}deg)`;
+}
+
+function layout() {
+  compact = diagram.clientWidth < 560;
+  diagram.classList.toggle('compact',compact);
+  diagram.setAttribute('viewBox',compact ? '0 -138 1000 832' : '0 0 1000 602');
+  const dx = compact ? 320 : 389, dy = compact ? -58 : 74, step = compact ? 50 : 36;
+  $('.scales').innerHTML = label(500,dy-(compact?54:39),'AGENTIC ROBOTICS','caption') +
+    '<g stroke="#99ffc8" opacity=".3"><path d="M22 318h13m930 0h13M500 227v10m0 157v10"/>' +
+    [214,786].map(x=>`<circle cx="${x}" cy="319" r="106" stroke-dasharray="1 7"/>`).join('') + '</g>';
+  beats[0].forEach((w,i) => {
+    const z=(1.5-i)*15;
+    const a=split([[202,148+z],[307,148+z],[391,223+z],[500,319+z]],i*.16)[1];
+    const b=split([[500,319+z],[609,415+z],[693,490+z],[798,490+z]],1-i*.08)[0];
+    const [x,y]=a[0], row=dy+i*step;
+    const turn = Math.min(dx-29,x+48);
+    const lead = compact ? `M${dx-17} ${row-10} H${211+i*32} L${x} ${y}` :
+      `M${dx-16} ${row-7} H${turn} L${x} ${y}`;
+    setRoute(w,`M${a[0]} C${a.slice(1).join(' ')} C${b.slice(1).join(' ')}`,
+      `<path class="lead" d="${lead}"/><rect x="${dx-16}" y="${row-step+6}" width="${compact?400:310}" height="${step}"/>` +
+      label(dx,row,w.name));
+  });
+  for (const w of [beats[1][0],beats[2][0]]) {
+    const sim=w.target==='sandbox', x=sim?214:786;
+    w.orbit=true;
+    w.group.classList.add('orbit');
+    // Two exact semicircles share the centre of the fixed reticle.
+    const sweep=sim ? 0 : 1, radius=126;
+    const route=`M${x+radius} 319 a${radius} ${radius} 0 1 ${sweep} ${-2*radius} 0 a${radius} ${radius} 0 1 ${sweep} ${2*radius} 0Z`;
+    const name = label(x,379,w.name);
+    setRoute(w,route,`<circle cx="${x}" cy="319" r="110" fill="transparent"/>` +
+      icon(x,269,sim) + label(x,328,sim?'VIRTUAL WORLD':'PHYSICAL WORLD','micro') + name);
+  }
+  const last=beats[3][0], base=compact?604:537;
+  setRoute(last,'M177 127 C-12 145 -6 508 202 508 C309 508 396 411 500 319 C604 227 691 130 798 130 C1004 130 1016 480 835 507',
+    `<path class="lead" d="M370 434L423 ${base-59}H500"/><rect x="242" y="${base-52}" width="516" height="85"/>` +
+    label(500,base-24,'Sim-Real co-RSI','micro') + label(500,base+13,last.name));
+  makeFilaments();
+}
+function makeFilaments() {
+  // Etched strands along the outside of the loops, with a deterministic scatter.
+  let seed=732;
+  const random=()=> (seed = seed*16807 % 2147483647)/2147483647;
+  if (mist) return;
+  // Batch equal-size, equal-opacity specks in a single round-capped path.
+  const sky=Array(12).fill(''), points=Array(12).fill('');
+  function dot(bins,x,y) {
+    const bin=Math.floor(random()*3)*4+Math.floor(random()*4);
+    bins[bin]+='M'+x.toFixed(1)+' '+y.toFixed(1)+'h.01';
+  }
+  function specks(bins,color,max) {
+    return bins.map((d,i)=>'<path d="'+d+'" fill="none" stroke="'+color+
+      '" stroke-linecap="round" stroke-width="'+(.8+Math.floor(i/4)*.7)+
+      '" opacity="'+max*(i%4+1)/4+'"/>').join('');
+  }
+  for (let i=0;i<370;i++) {
+    const x=random()*1000, y=random()*602;
+    dot(sky,x,y);
+  }
+  for (const w of [works[1],works[6]]) {
+    const n=Math.ceil(w.length/4);
+    for (let i=0;i<n;i++) {
+      const p=w.line.getPointAtLength(i*4);
+      for(let j=0;j<3;j++){
+        const spread=2+random()**2*28;
+        const x=p.x+(random()-.5)*spread*2, y=p.y+(random()-.5)*spread*2;
+        dot(points,x,y);
+      }
+    }
+  }
+  $('.dust').innerHTML=`${specks(sky,'#c6ffc0',.37)}<g class="mist">${specks(points,'#a7ffcc',.68)}
+    <ellipse cx="500" cy="319" rx="84" ry="54" fill="url(#bloom)" opacity=".47"/></g>`;
+  mist=$('.mist');
+  // Broken, finer contour strokes follow the outer rim without covering the tips.
+  mist.insertAdjacentHTML('afterbegin',`<g class="fiber" color="#6bffc6">
+    <path d="M143 118C-27 187 -4 522 202 522Q272 522 344 465" stroke-dasharray="1 6"/>
+    <path d="M656 173Q728 115 798 115C1015 115 1035 449 857 518" stroke-dasharray="1 6"/>
+    <path d="M67 245C22 393 110 521 239 491 M789 144C915 137 976 292 924 413" opacity=".65"/>
+    </g>`);
+}
+function drawArrow(w,t) {
+  if (w.progress === t) return;
+  w.progress=t;
+  w.group.style.visibility=t?'visible':'hidden';
+  if (!t) return;
+  // Continue the same head through the seam, leaving a moving gap in front.
+  const orbiting=w.orbit && t>=1;
+  const sweep=w.length-40;
+  const slope=w.orbit ? (beatMs/orbitMs)*w.length/sweep : .45;
+  const u=Math.min(t,1);
+  const ease=u*u*(3-2*u)*(1-slope)+u*slope;
+  const distance=orbiting ? (sweep+((t-1)*beatMs%orbitMs)/orbitMs*w.length)%w.length
+                          : ease*(w.orbit?sweep:w.length);
+  const tip=w.line.getPointAtLength(distance);
+  const base=w.line.getPointAtLength(orbiting?(distance+w.length-3)%w.length:Math.max(0,distance-3));
+  const angle=Math.atan2(tip.y-base.y,tip.x-base.x)*180/Math.PI;
+  const scale=orbiting ? 1.35 : Math.min(w.target==='agentic'?1:1.35,distance/19);
+  w.head.setAttribute('transform',`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${scale})`);
+  w.head.classList.toggle('travel',t<1);
+  w.flare.style.opacity=orbiting ? .5 : Math.min(1,(1-t)*7);
+  const end=orbiting?distance-10*scale:Math.max(0,distance-10*scale);
+  if (w.bridge) w.bridge.style.strokeDasharray=`${end} ${w.length+1}`;
+  const ink=orbiting?sweep-10*scale:end;
+  for(const path of [w.line,w.aura]){
+    path.style.strokeDasharray=`${ink} ${orbiting?w.length-ink:w.length+1}`;
+    path.style.strokeDashoffset=ink-end;
+  }
+  const trail=orbiting?65:Math.min(end,w.orbit?65:Math.min(68*(1-t)*4,68));
+  w.comet.style.strokeDasharray=`${trail*.04} ${trail*.13} ${trail*.09} ${trail*.08} ${trail*.66} ${orbiting?w.length-trail:w.length+1}`;
+  w.comet.style.strokeDashoffset=trail-end;
+  w.comet.style.opacity=orbiting ? .78 : Math.min(1,(1-t)*6);
+  const reveal=Math.min(1,t*4);
+  w.words.style.opacity=reveal;
+  w.words.setAttribute('transform',`translate(0 ${(1-reveal)*9})`);
+}
+let mist;
+function draw(elapsed) {
+  beats.forEach((items,index)=>items.forEach((w,i)=>{
+    const delay=i*106;
+    const progress=Math.max(0,(elapsed-index*beatMs-delay)/(beatMs-delay));
+    drawArrow(w,w.orbit && !reduced.matches ? progress : Math.min(1,progress));
+  }));
+  // The synthesis stroke reuses the live simulation loop, including its phase.
+  if (elapsed<=duration) map.classList.toggle('co-rsi',elapsed>=3*beatMs && elapsed<duration);
+  if (elapsed<=duration) mist.style.opacity=Math.max(0,Math.min(1,(elapsed-3*beatMs)/beatMs));
+}
+function finish() {
+  releaseIntro();
+  cancelAnimationFrame(frame);
+  frame = null;
+  page.classList.remove('travelling');
+  page.style.removeProperty('transform');
+  page.style.removeProperty('transform-origin');
+  map.classList.remove('drawing');
+  draw(duration);
+  enableMedia();
+  start=performance.now()-duration-introMs;
+  if (!reduced.matches && mapVisible) frame=requestAnimationFrame(tick);
+}
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    mapVisible=entry.isIntersecting;
+    map.classList.toggle('offscreen',!mapVisible);
+    if (map.classList.contains('drawing') || reduced.matches) return;
+    if (!mapVisible) {
+      cancelAnimationFrame(frame);
+      frame=null;
+    } else if (frame===null) frame=requestAnimationFrame(tick);
+  }).observe(map);
+}
+let lastPaint = -Infinity;
+function tick(now) {
+  if (start == null) start=now;
+  const elapsed=now-start;
+  // Retain elapsed-time motion without repainting the resting SVG at 120 Hz.
+  if (now-lastPaint < (elapsed >= introMs+duration ? 30 : 14)) {
+    frame = requestAnimationFrame(tick);
+    return;
+  }
+  lastPaint=now;
+  if (intro) retreat(elapsed);
+  if (page.classList.contains('travelling')) settlePage(elapsed);
+  if (elapsed>=introMs+duration && map.classList.contains('drawing')) return finish();
+  if (elapsed>=introMs) draw(elapsed-introMs);
+  frame = requestAnimationFrame(tick);
+}
+function play() {
+  cancelAnimationFrame(frame);
+  start = null;
+  highlight(null);
+  if (!intro) mountIntro();
+  intro.hidden=false;
+  frameIntro();
+  page.style.removeProperty('transform');
+  const box=page.getBoundingClientRect();
+  const heroHeight=$('.hero').getBoundingClientRect().height;
+  const pivotY=Math.max(0,Math.min(heroHeight/2,innerHeight/2-box.top));
+  page.style.transformOrigin=`50% ${pivotY}px`;
+  page.classList.add('travelling');
+  settlePage(0);
+  map.classList.add('drawing');
+  draw(0);
+  retreat(0);
+  frame = requestAnimationFrame(tick);
+}
+// Portfolio research-tabs.js, adapted to share the project arrows and video observer.
+const resumeOnScroll = new WeakSet();
+const tabList = document.querySelector('.research-tabs');
+const tabs = Array.from(tabList.querySelectorAll('button'));
+const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+
+tabList.setAttribute('role', 'tablist');
+tabList.setAttribute('aria-label', 'Research areas');
+
+tabs.forEach((tab, index) => {
+  tab.setAttribute('role', 'tab');
+  panels[index].setAttribute('role', 'tabpanel');
+  panels[index].setAttribute('aria-labelledby', tab.id);
+});
+
+let activeResearchTab;
+
+function selectResearchTab(index, { focus = false, updateUrl = false } = {}) {
+  works.forEach(w=>w.article.classList.remove('selected'));
+  tabs.forEach((tab, position) => {
+    const selected = position === index;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    const panel = panels[position];
+    panel.hidden = !selected;
+  });
+  if (activeResearchTab !== index) {
+    if (activeResearchTab !== undefined) tabList.closest('.research').dataset.step = index > activeResearchTab ? 'forward' : 'back';
+    panels[activeResearchTab]?.querySelectorAll('video').forEach(video => {
+      if (!video.paused) { resumeOnScroll.add(video); video.pause(); }
+    });
+    activeResearchTab = index;
+  }
+  if (!('IntersectionObserver' in window)) {
+    panels[index].querySelectorAll('video[data-poster]').forEach(v=>v.poster=v.dataset.poster);
+  }
+  if (focus) tabs[index].focus();
+  if (updateUrl && location.protocol !== 'file:') history.replaceState(null, '', '#' + panels[index].id);
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => {
+    selectResearchTab(index, { updateUrl: true });
+    if (map.classList.contains('drawing')) finish();
+  });
+  tab.addEventListener('keydown', event => {
+    const positions = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    if (!Object.prototype.hasOwnProperty.call(positions, event.key)) return;
+    event.preventDefault();
+    selectResearchTab(positions[event.key], { focus: true, updateUrl: true });
+  });
+});
+
+function selectResearchTabFromUrl() {
+  const hash = location.hash === '#panel-world-model' ? '#panel-other' : location.hash;
+  const target = document.getElementById(hash.slice(1));
+  const index = panels.indexOf(target?.closest('.research-panel'));
+  selectResearchTab(Math.max(0, index));
+  if (index >= 0 && target !== panels[index]) requestAnimationFrame(() => target.scrollIntoView({block:target.offsetHeight > innerHeight ? 'start' : 'center'}));
+}
+
+selectResearchTabFromUrl();
+tabList.hidden = false;
+window.addEventListener('hashchange', selectResearchTabFromUrl);
+
+// Keep preview URLs dormant until the user requests playback or a visible
+// preview qualifies for autoplay after the opening sequence.
+// Keep images in inactive panels dormant, including on browsers without native lazy loading.
+const paperImages = document.querySelectorAll('.paper-container img[data-src]');
+if ('IntersectionObserver' in window) {
+  const papers = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.src = target.dataset.src;
+      papers.unobserve(target);
+    }
+  }, {rootMargin:'120px'});
+  paperImages.forEach(image => papers.observe(image));
+} else {
+  paperImages.forEach(image => image.src = image.dataset.src);
+}
+const previews = document.querySelectorAll('.research-preview[data-src]');
+const connection = navigator.connection;
+function fastNetwork() {
+  return connection?.effectiveType === '4g' && !connection.saveData && connection.downlink >= 3;
+}
+if (!fastNetwork()) {
+  document.querySelectorAll('video[data-low]').forEach(v=>{v.src=v.dataset.low;});
+}
+function playPreview(video) {
+  // An explicit play action takes priority over any automatically running clip.
+  for (const other of previews) {
+    if (other !== video && !other.paused) {
+      resumeOnScroll.add(other);
+      other.pause();
+    }
+  }
+  const src = video.dataset.lite && !fastNetwork() ? video.dataset.lite : video.dataset.src;
+  if (video.getAttribute('src') !== src) {
+    video.muted = true;
+    video.onloadedmetadata=()=>{
+      const time=Number(video.dataset.seek);
+      if (time>0 && time<video.duration) video.currentTime=time;
+      delete video.dataset.seek;
+    };
+    video.src = src;
+    video.controls = true;
+  }
+  const button = video.nextElementSibling;
+  if (button) button.hidden=true;
+  video.play().catch(() => {
+    if (button && video.paused) button.hidden=false;
+  });
+}
+for (const video of previews) {
+  const holder = document.createElement('div');
+  holder.className = 'video-frame';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Play ' + video.getAttribute('aria-label'));
+  button.addEventListener('click', () => {
+    if (video.error) video.load();
+    playPreview(video);
+  });
+  video.addEventListener('playing', () => { button.hidden=true; });
+  video.addEventListener('error', () => { button.hidden=false; });
+  video.addEventListener('play', () => {
+    for (const other of previews) {
+      if (other !== video && !other.paused) other.pause();
+    }
+  });
+  video.before(holder);
+  holder.append(video, button);
+}
+let mediaObserver;
+function enableMedia() {
+  if (mediaObserver) return;
+  if (!('IntersectionObserver' in window)) {
+    previews.forEach(video => {
+      if (video.dataset.poster && !video.closest('[hidden]')) video.poster = video.dataset.poster;
+    });
+    return;
+  }
+  const visible = new Map();
+  function autoplay() {
+    if (document.hidden || reduced.matches || !fastNetwork() ||
+        Array.from(previews).some(video => !video.paused)) return;
+    let best, coverage = 0;
+    for (const [video, ratio] of visible) {
+      if (ratio > coverage && !video.closest('[hidden]') &&
+          (!video.hasAttribute('src') || resumeOnScroll.has(video))) {
+        best = video;
+        coverage = ratio;
+      }
+    }
+    if (best) {
+      resumeOnScroll.delete(best);
+      playPreview(best);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return autoplay();
+    for (const video of previews) {
+      if (!video.paused) {
+        resumeOnScroll.add(video);
+        video.pause();
+      }
+    }
+  });
+  mediaObserver = new IntersectionObserver(entries => {
+    for (const { target: video, isIntersecting, intersectionRatio } of entries) {
+      if (isIntersecting && intersectionRatio >= .15) {
+        if (!video.poster && video.dataset.poster) video.poster = video.dataset.poster;
+        if (video.closest('#river-track') && intersectionRatio < .5) {
+          visible.delete(video);
+          if (!video.paused) {resumeOnScroll.add(video);video.pause();}
+        } else visible.set(video,intersectionRatio);
+      } else {
+        visible.delete(video);
+        if (!video.paused) {
+          resumeOnScroll.add(video);
+          video.pause();
+        }
+      }
+    }
+    autoplay();
+  }, { threshold: [.15,.5,.85] });
+  previews.forEach(video => mediaObserver.observe(video));
+}
+
+const riverGallery=document.getElementById('roboriver');
+const cameraButtons=riverGallery.querySelectorAll('.river-cameras button');
+const angles=Array.from(riverGallery.querySelectorAll('video'),video=>({
+  video, third:[video.dataset.src,video.dataset.poster],fish:[video.dataset.fishSrc,video.dataset.fishPoster],
+  label:video.getAttribute('aria-label')
+}));
+cameraButtons.forEach(choice=>choice.addEventListener('click',()=>{
+  if (choice.getAttribute('aria-pressed')==='true') return;
+  const camera=choice.dataset.camera;
+  cameraButtons.forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
+  riverGallery.dataset.camera=camera;
+  for (const entry of angles) {
+    const {video}=entry;
+    const playing=!video.paused;
+    const shown=video.hasAttribute('poster');
+    if (video.hasAttribute('src')) {
+      if (video.readyState>=1) video.dataset.seek=String(video.currentTime);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.controls=false;
+      video.nextElementSibling.hidden=false;
+    }
+    const [src,poster]=entry[camera];
+    video.dataset.src=src;
+    video.dataset.lite=camera==='fish' ? video.dataset.fishLite : '';
+    video.dataset.poster=poster;
+    if (shown||playing) video.poster=poster;
+    const label=entry.label+', '+choice.textContent.trim();
+    video.setAttribute('aria-label',label);
+    video.nextElementSibling.setAttribute('aria-label','Play '+label);
+    if (playing) playPreview(video);
+  }
+}));
+// Native touch and trackpad scrolling, plus mouse dragging on video cards.
+document.querySelectorAll('.vla-demos').forEach(track => {
+  const river=track.id==='river-track';
+  const bar=track.previousElementSibling;
+  const buttons=bar.querySelectorAll('.gallery-btn');
+  const max=()=>Math.max(0,track.scrollWidth-track.clientWidth);
+  const step=()=>track.children[1].offsetLeft-track.children[0].offsetLeft;
+  function sync() {
+    if (!river || !track.clientWidth) return;
+    buttons[0].disabled=track.scrollLeft<=1;
+    buttons[1].disabled=track.scrollLeft>=max()-1;
+  }
+  function move(dir) {
+    const width=step();
+    if (!width) return;
+    const n=dir>0 ? Math.floor((track.scrollLeft+2)/width)+1 : Math.ceil((track.scrollLeft-2)/width)-1;
+    track.scrollTo({left:Math.min(max(),Math.max(0,n*width)),behavior:reduced.matches?'auto':'smooth'});
+  }
+  buttons.forEach(btn=>btn.onclick=()=>move(Number(btn.dataset.dir)));
+  if (river) {
+    track.addEventListener('scroll',sync,{passive:true});
+    if ('ResizeObserver' in window) new ResizeObserver(sync).observe(track);
+    else window.addEventListener('resize',sync);
+    track.addEventListener('keydown',e=>{
+      if (e.target!==track || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      move(e.key==='ArrowLeft'?-1:1);
+    });
+    sync();
+  }
+  let start=null,drag=false;
+  track.addEventListener('pointerdown',e=>{
+    if (e.pointerType!=='mouse'||e.button!==0||e.target.closest('a')) return;
+    if (!river && e.target.closest('button,video')) return;
+    if (e.target.matches('video[controls]') && e.clientY>e.target.getBoundingClientRect().bottom-48) return;
+    start={x:e.clientX,scroll:track.scrollLeft,id:e.pointerId};
+  });
+  window.addEventListener('pointermove',e=>{
+    if (!start || e.pointerId!==start.id) return;
+    if (!e.buttons) {end(e);return;}
+    const dx=e.clientX-start.x;
+    if (!drag && Math.abs(dx)<5) return;
+    if (!drag) {
+      drag=true;
+      track.setPointerCapture(e.pointerId);
+      track.classList.add('is-dragging');
+    }
+    track.scrollLeft=start.scroll-dx;
+  });
+  function end(e) {
+    if (!start || e.pointerId!==start.id) return;
+    if (drag) {
+      const distance=start.x-e.clientX;
+      const from=start.scroll;
+      const width=step();
+      const dest=Math.abs(distance)>24 && Math.abs(distance)<width*.65
+        ? from+Math.sign(distance)*width : track.scrollLeft;
+      const landing=dest>=max()-1 ? max() : Math.round(dest/width)*width;
+      track.classList.remove('is-dragging');
+      track.scrollTo({left:landing,behavior:reduced.matches?'auto':'smooth'});
+      drag=false;
+    }
+    start=null;
+  }
+  window.addEventListener('pointerup',end);
+  window.addEventListener('pointercancel',end);
+});
+
+$('.replay').addEventListener('click', play);
+document.addEventListener('keydown', e => {
+  if (map.classList.contains('drawing') && (e.key === 'Escape' || e.key === 'Tab')) finish();
+});
+if (reduced.addEventListener) reduced.addEventListener('change', finish);
+else reduced.addListener(finish);
+layout();
+function resizeDiagram() {
+  if (intro) frameIntro();
+  if (compact !== (diagram.clientWidth < 560)) {
+    layout();
+    if (!map.classList.contains('drawing')) draw(duration);
+  }
+}
+if ('ResizeObserver' in window) new ResizeObserver(resizeDiagram).observe(diagram);
+else window.addEventListener('resize',resizeDiagram);
+if (reduced.matches || document.getElementById(location.hash.slice(1))?.closest('.research-panel')) finish();
+else play();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c4433e9ee8364808a5c3441af5d81e91"}'></script>
+</body>
 </html>
