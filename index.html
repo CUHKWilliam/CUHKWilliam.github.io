@@ -150,10 +150,12 @@ main.travelling{will-change:transform}
 .intro-backdrop:before{background:linear-gradient(#a1ffd010 1px,transparent 1px),linear-gradient(90deg,#a1ffd010 1px,transparent 1px);background-size:4.5% 7.2%;mask-image:radial-gradient(ellipse,#000,transparent 94%)}
 .intro-backdrop:after{background:repeating-linear-gradient(transparent 0 3px,#0001 3px 4px),radial-gradient(ellipse at center,transparent 53%,#010a0699)}
 .draft{position:absolute;width:100%;height:100%;overflow:visible;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;fill:#082318;color:#a5f6a4;
-  /* Feather the moving artwork only. The page and its diagram stay in focus. */
-  --falloff:radial-gradient(ellipse 50% 50% at center,#000 38%,#000d 77%,#0008 100%,transparent 137%);
-  -webkit-mask-image:var(--falloff);mask-image:var(--falloff);
-  filter:blur(.55px)}
+}
+.intro-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.prologue:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--backdrop,1);
+  background:radial-gradient(ellipse 50% 50% at center,transparent 38%,#02110a30 77%,#020e0977 100%,#020c09 137%)}
+.prologue.covered ~ .viewport{visibility:hidden}
+.prologue ~ .viewport .map .wheel{animation-play-state:paused}
 .draft :is(.fingers,.tooling,.chassis){stroke-opacity:.7;fill-opacity:.68}
 .draft .leader{opacity:.55}
 .draft text{fill:currentColor;stroke:none;letter-spacing:2.6px;font:500 16px ui-monospace,monospace}
@@ -221,7 +223,7 @@ main.travelling{will-change:transform}
 }
 @media(pointer:coarse){
   .replay,.gallery-btn,.tabs button{min-height:44px;min-width:44px}
-  .draft,.flow,.comet{filter:none}
+  .flow,.comet{filter:none}
   .research video:not(:fullscreen){filter:contrast(1.025) saturate(.97)}
 }
 .video-frame.inline-clip{display:inline-block;vertical-align:middle;width:var(--clip-width)}
@@ -1114,7 +1116,7 @@ $('.transmission').innerHTML =
   gear(48,98,42) + gear(234,98,20,true) + gear(234,266,36) +
   gear(935,534,46) + gear(725,534,24,true) + gear(725,366,32);
 
-let intro, draft, planes;
+let intro, draft, planes, ink;
 function mountIntro() {
   intro = $('#intro-art').content.firstElementChild.cloneNode(true);
   document.body.prepend(intro);
@@ -1365,9 +1367,115 @@ function mountIntro() {
   planes.push(codePlane,netPlane);
 }
 
+// Capture the existing drawing once. The original motion callbacks still own
+// joint transforms, typing and timing. Detached SVG nodes no longer trigger paint.
+function prepareDrawing() {
+  const canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');
+  if (!ctx || !window.Path2D || !ctx.roundRect) return;
+  const shapes=new Map(), definitions=new Map();
+  function shape(el) {
+    if (shapes.has(el)) return shapes.get(el);
+    const n=k=>Number(el.getAttribute(k));
+    const p=el.localName==='path'?new Path2D(el.getAttribute('d')):new Path2D();
+    switch(el.localName){
+      case 'circle':p.arc(n('cx'),n('cy'),n('r'),0,Math.PI*2);break;
+      case 'ellipse':p.ellipse(n('cx'),n('cy'),n('rx'),n('ry'),0,0,Math.PI*2);break;
+      case 'rect':p.roundRect(n('x'),n('y'),n('width'),n('height'),n('rx'));break;
+    }
+    shapes.set(el,p);
+    return p;
+  }
+  function compile(el,inherit) {
+    const attr=k=>el.getAttribute(k);
+    const tag=el.localName, group=tag==='g', ref=tag==='use';
+    // A referenced definition inherits the paint of its use instance.
+    const style=inherit||getComputedStyle(el);
+    const color=style.color;
+    const paint=k=>attr(k)==='currentColor'?color:attr(k)||style[k];
+    const opacity=Number(attr('opacity')??1);
+    const transform=el.transform.baseVal;
+    const wheel=el.classList.contains('wheel');
+    const spin=wheel?parseFloat(el.style.getPropertyValue('--rotation'))*Math.PI/
+      (180000*parseFloat(el.style.getPropertyValue('--turn'))):0;
+    const dynamic=el.matches('.drive,.carrier,.planet,.crank,.rod,.slider,.rail,.follower,.cursor,.scan');
+    const matrix=Array.from(transform,t=>t.matrix).reduce((m,next)=>m?m.multiply(next):next,null);
+    const x=+attr('x'), y=+attr('y');
+    let paintNode;
+    if(group || ref){
+      let children;
+      if(ref){
+        const href=attr('href'), key=[href,color,style.fill,style.strokeWidth,style.strokeOpacity].join('|');
+        if(!definitions.has(key)){
+          const target=draft.querySelector(href);
+          definitions.set(key,compile(target,{color,fill:style.fill,stroke:style.stroke,
+            strokeWidth:style.strokeWidth,strokeOpacity:style.strokeOpacity,fillOpacity:style.fillOpacity,strokeDasharray:'none'}));
+        }
+        children=[definitions.get(key)];
+      } else {
+        const next=inherit?{...inherit,fill:paint('fill'),stroke:paint('stroke')}:null;
+        children=Array.from(el.children,child=>compile(child,next));
+      }
+      paintNode=(a,ms)=>{
+        if(ref) ctx.translate(x,y);
+        for(const child of children) child(a,ms);
+      };
+    } else if(tag==='text'){
+      const font=style.font, fill=style.fill, alpha=+style.fillOpacity;
+      const anchor=style.textAnchor==='middle'?'center':'left';
+      const spacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+      const active=el.closest('.code-stream')?'#b4ff9e':'#bcf9c3';
+      paintNode=a=>{
+        if(!el.textContent)return;
+        ctx.font=font;ctx.textAlign=anchor;ctx.letterSpacing=spacing;
+        ctx.fillStyle=el.classList.contains('typed')?active:fill;
+        ctx.globalAlpha=a*alpha;
+        ctx.fillText(el.textContent,x,y);
+      };
+    } else {
+      const p=shape(el), fill=paint('fill'), stroke=paint('stroke');
+      const fa=Number(attr('fill-opacity')??style.fillOpacity),sa=+style.strokeOpacity;
+      const rule=attr('fill-rule')||'nonzero';
+      const width=parseFloat(attr('stroke-width')||style.strokeWidth);
+      const units=attr('pathLength')?el.getTotalLength()/Number(attr('pathLength')):1;
+      const dash=(attr('stroke-dasharray')||style.strokeDasharray||'none');
+      const pattern=dash==='none'?[]:dash.split(/[, ]+/).map(n=>parseFloat(n)*units);
+      const offset=el.closest('.signals,.pulse,.treads');
+      paintNode=a=>{
+        if(fill!=='none'){ctx.globalAlpha=a*fa;ctx.fillStyle=fill;ctx.fill(p,rule)}
+        if(stroke!=='none'){
+          ctx.globalAlpha=a*sa;ctx.strokeStyle=stroke;ctx.lineWidth=width;
+          ctx.setLineDash(pattern);
+          ctx.lineDashOffset=offset?(parseFloat(offset.style.strokeDashoffset)||0)*units:0;
+          ctx.stroke(p);
+        }
+      };
+    }
+    return (a,ms)=>{
+      const m=dynamic?(transform.numberOfItems>1?transform.consolidate().matrix:transform.numberOfItems?transform.getItem(0).matrix:null):matrix;
+      if(m||spin||ref)ctx.save();
+      if(m)ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+      if(spin)ctx.rotate(ms*spin);
+      paintNode(a*opacity,ms);
+      if(m||spin||ref)ctx.restore();
+    };
+  }
+  // Preserve the SVG's z-order rather than the order of the motion definitions.
+  const byNode=new Map(planes.map(item=>[item.node,item]));
+  const layers=Array.from(draft.querySelectorAll('.depth'),node=>{
+    const item=byNode.get(node);
+    item.paint=compile(node);
+    return item;
+  });
+  canvas.className='intro-canvas';
+  draft.replaceWith(canvas);
+  planes=layers;
+  return ctx;
+}
+
 function releaseIntro() {
   intro?.remove();
-  intro = draft = planes = null;
+  intro = draft = planes = ink = null;
 }
 const clamp01=n=>Math.max(0,Math.min(1,n));
 function smooth(t) { t=clamp01(t); return t*t*(3-2*t); }
@@ -1376,16 +1484,28 @@ function frameIntro() {
   const aspect=intro.clientWidth/Math.max(1,intro.clientHeight);
   screenW=Math.max(1200,750*aspect);
   screenH=Math.max(750,1200/aspect);
-  draft.setAttribute('viewBox',`0 0 ${screenW} ${screenH}`);
+  if (!ink) {
+    draft.setAttribute('viewBox',`0 0 ${screenW} ${screenH}`);
+    return;
+  }
+  // Bound raster cost independently of display density and portrait aspect.
+  const ratio=Math.min(devicePixelRatio||1,Math.sqrt(1024000/Math.max(1,intro.clientWidth*intro.clientHeight)));
+  ink.canvas.width=Math.max(1,Math.round(intro.clientWidth*ratio));
+  ink.canvas.height=Math.max(1,Math.round(intro.clientHeight*ratio));
+  ink.setTransform(ink.canvas.width/screenW,0,0,ink.canvas.height/screenH,0,0);
+  ink.lineCap=ink.lineJoin='round';
 }
 function retreat(elapsed) {
   if (elapsed>=introMs) { releaseIntro(); return; }
-  // Only the dark backing dissolves to reveal the live page.
-  intro.style.setProperty('--backdrop',1-smooth((elapsed-1080)/(introMs-1080)));
-  for (const {node,pivot,position,entry,from,until,depth,alpha,animate} of planes) {
+  if (elapsed>=1080) {
+    intro.classList.remove('covered');
+    intro.style.setProperty('--backdrop',1-smooth((elapsed-1080)/(introMs-1080)));
+  }
+  if (ink) ink.clearRect(0,0,screenW,screenH);
+  for (const {node,pivot,position,entry,from,until,depth,alpha,animate,paint} of planes) {
     const t=clamp01((elapsed-from)/(until-from));
     const opacity=alpha*smooth(t/.18)*(1-smooth((t-.52)/.48));
-    node.style.opacity=opacity;
+    if (!ink) node.style.opacity=opacity;
     if (!opacity) continue;
     animate?.(t);
     // One constant-speed move in Z. Fading changes brightness only.
@@ -1395,7 +1515,15 @@ function retreat(elapsed) {
     const x=screenW*position[0]+entry[0]*near;
     const y=screenH*position[1]+entry[1]*near;
     const tilt=near*(position[0]-.5)*10;
-    node.setAttribute('transform',`translate(${x} ${y}) scale(${scale}) rotate(${tilt}) translate(${-pivot[0]} ${-pivot[1]})`);
+    if (ink) {
+      ink.save();
+      ink.translate(x,y);
+      ink.scale(scale,scale);
+      ink.rotate(tilt*Math.PI/180);
+      ink.translate(-pivot[0],-pivot[1]);
+      paint(opacity,elapsed);
+      ink.restore();
+    } else node.setAttribute('transform',`translate(${x} ${y}) scale(${scale}) rotate(${tilt}) translate(${-pivot[0]} ${-pivot[1]})`);
   }
 }
 
@@ -1560,7 +1688,7 @@ function tick(now) {
   if (start == null) start=now;
   const elapsed=now-start;
   // Retain elapsed-time motion without repainting the resting SVG at 120 Hz.
-  if (now-lastPaint < (elapsed >= introMs+duration ? 30 : 14)) {
+  if (elapsed >= introMs+duration && now-lastPaint < 30) {
     frame = requestAnimationFrame(tick);
     return;
   }
@@ -1577,6 +1705,12 @@ function play() {
   highlight(null);
   if (!intro) mountIntro();
   intro.hidden=false;
+  intro.classList.add('covered');
+  intro.style.removeProperty('--backdrop');
+  if (!ink) {
+    try { ink=prepareDrawing(); }
+    catch (error) { console.warn('Using SVG intro',error); }
+  }
   frameIntro();
   page.style.removeProperty('transform');
   const box=page.getBoundingClientRect();
