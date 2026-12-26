@@ -149,16 +149,22 @@ main.travelling{will-change:transform}
 .intro-backdrop:before,.intro-backdrop:after{content:"";position:absolute;inset:0;pointer-events:none}
 .intro-backdrop:before{background:linear-gradient(#a1ffd010 1px,transparent 1px),linear-gradient(90deg,#a1ffd010 1px,transparent 1px);background-size:4.5% 7.2%;mask-image:radial-gradient(ellipse,#000,transparent 94%)}
 .intro-backdrop:after{background:repeating-linear-gradient(transparent 0 3px,#0001 3px 4px),radial-gradient(ellipse at center,transparent 53%,#010a0699)}
-.draft{position:absolute;width:100%;height:100%;overflow:visible;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:#04180f;color:#b6ff94;filter:drop-shadow(0 0 4px #6bff7a59)}
+.draft{position:absolute;width:100%;height:100%;overflow:visible;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;fill:#082318;color:#a5f6a4;
+  /* Feather the moving artwork only. The page and its diagram stay in focus. */
+  --falloff:radial-gradient(ellipse 50% 50% at center,#000 38%,#000d 77%,#0008 100%,transparent 137%);
+  -webkit-mask-image:var(--falloff);mask-image:var(--falloff);
+  filter:blur(.55px)}
+.draft :is(.fingers,.tooling,.chassis){stroke-opacity:.7;fill-opacity:.68}
+.draft .leader{opacity:.55}
 .draft text{fill:currentColor;stroke:none;letter-spacing:2.6px;font:500 16px ui-monospace,monospace}
-.draft .mechanics,.draft .teeth,.draft .schematics,.draft .leader{fill:none;stroke-width:1.2}
+.draft .mechanics,.draft .teeth,.draft .schematics,.draft .leader{fill:none;stroke-width:1;stroke-opacity:.78}
 .draft .mechanics{color:#65db84}
-.draft .teeth{color:#b0ff9a}
+.draft .teeth{color:#8fee9c}
 .draft .schematics{color:#96ffa4}
-.draft .accessories{color:#94ffd1;stroke-width:1.8}
-.draft .fingers{color:#ccffac}
-.draft .tooling{color:#81ffc1}
-.draft .chassis{color:#d6ffc2}
+.draft .accessories{color:#88ecba;stroke-width:1.25;stroke-opacity:.72}
+.draft .fingers{color:#a6efae}
+.draft .tooling{color:#83ecb8}
+.draft .chassis{color:#b0f4bc}
 .draft .wheel{animation-duration:var(--turn)}
 .co-label{text-transform:none;margin-bottom:8px}
 .map.co-rsi .work[data-target="sandbox"] .trace,
@@ -169,14 +175,14 @@ main.travelling{will-change:transform}
 .draft .code-stream text,.draft .expert-net text{font:500 18px ui-monospace,monospace;letter-spacing:0;white-space:pre;fill:#87ff99}
 .draft .code-stream .typed{fill:#b4ff9e}
 .draft .code-stream .tag,.draft .expert-net .tag{font-weight:700;letter-spacing:2px;fill:#dcffbc}
-.draft .expert-net{color:#8aff9b;fill:#03170c;stroke-width:1.6;text-anchor:middle}
-.expert-net .pulse{stroke:#caffaa;stroke-width:3;stroke-dasharray:12 88;fill:none}
+.draft .expert-net{color:#8aff9b;fill:#082719;fill-opacity:.72;stroke-width:1.1;stroke-opacity:.62;text-anchor:middle}
+.expert-net .pulse{stroke:#bcffa8;stroke-width:2;stroke-dasharray:12 88;fill:none}
 .expert-net .wire{stroke:#78ff9c;opacity:.55;fill:none}
 .draft .math-layer text,.draft .foreground-code text{font:500 17px ui-monospace,monospace;white-space:pre;letter-spacing:0;fill:#8dffb6}
 .draft .math-layer .tag,.draft .foreground-code .tag{font-size:18px;letter-spacing:1.7px;fill:#d5ff96}
-.draft .math-layer .typed,.draft .foreground-code .typed{fill:#eeffde}
-.draft :is(.code-stream,.math-layer,.foreground-code,.expert-net) text{paint-order:stroke fill;stroke:#031a0c;stroke-width:3px;stroke-linejoin:round}
-.math-layer,.foreground-code{stroke:#72ffa3;stroke-width:1.3;fill:none}
+.draft .math-layer .typed,.draft .foreground-code .typed{fill:#bcf9c3}
+.draft :is(.code-stream,.math-layer,.foreground-code,.expert-net) text{fill-opacity:.9}
+.draft :is(.math-layer,.foreground-code,.code-stream){stroke:#72ffa3;stroke-width:1;stroke-opacity:.64;fill:none}
 .bio{padding:0 0 30px;color:#c0d2c8;line-height:1.7;font-size:15px}
 .bio strong{color:#e3f4e5}
 .bio .focus{padding-left:1.45em;margin:10px 0}
@@ -1378,7 +1384,7 @@ function retreat(elapsed) {
   intro.style.setProperty('--backdrop',1-smooth((elapsed-1080)/(introMs-1080)));
   for (const {node,pivot,position,entry,from,until,depth,alpha,animate} of planes) {
     const t=clamp01((elapsed-from)/(until-from));
-    const opacity=alpha*smooth(t/.09)*(1-smooth((t-.52)/.48));
+    const opacity=alpha*smooth(t/.18)*(1-smooth((t-.52)/.48));
     node.style.opacity=opacity;
     if (!opacity) continue;
     animate?.(t);
