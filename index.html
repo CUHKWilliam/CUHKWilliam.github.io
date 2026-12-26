@@ -23,9 +23,6 @@ main{width:min(1140px,92%);margin:auto}
 .readout{display:flex;align-items:center;justify-content:space-between;position:absolute;inset:2.4% 3% auto 3%;z-index:1;pointer-events:none;color:#92b7a4;letter-spacing:.12em;font-size:clamp(9px,1.35cqw,12px);text-transform:uppercase}
 .readout span{display:flex;gap:8px;align-items:center}
 .readout span:before{content:"";width:5px;height:5px;border-radius:50%;background:#bcff88;box-shadow:0 0 9px #adff65}
-.replay{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 4px;font-weight:500;letter-spacing:.07em;color:#cef5d8;text-transform:uppercase;pointer-events:auto}
-.replay:hover{color:white;text-shadow:0 0 10px #b4ff86}
-.replay svg{width:14px;height:14px}
 .diagram{display:block;width:100%;overflow:visible;fill:none;text-anchor:middle;stroke-linejoin:round;stroke-linecap:round}
 .diagram text{font-family:Inter,Arial,sans-serif;user-select:none}
 .diagram .micro{font:500 15px ui-monospace,monospace;letter-spacing:2px;fill:#a6cabb}
@@ -134,6 +131,7 @@ figcaption{margin-top:7px}
 .panel h3{font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em;line-height:1.25;margin:8px 0}
 .viewport{overflow:hidden;overflow:clip}
 main.travelling{will-change:transform}
+.drawing .instrument{transform:translateZ(0)}
 @media(max-width:800px),(orientation:portrait) and (max-width:1024px){
   .hero{grid-template-columns:minmax(0,1fr);gap:24px;padding:18px 0 32px}
   .profile{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}
@@ -207,7 +205,6 @@ main.travelling{will-change:transform}
   .research{padding-top:22px}
   .readout{top:0}
   .readout span{display:none}
-  .replay{margin-left:auto;min-height:40px}
   .research .ios-demos figure{flex-basis:74%}
   .paper-container video[width]{width:48%}
 }
@@ -222,7 +219,7 @@ main.travelling{will-change:transform}
   .research .ios-demos video{max-height:75vh}
 }
 @media(pointer:coarse){
-  .replay,.gallery-btn,.tabs button{min-height:44px;min-width:44px}
+  .gallery-btn,.tabs button{min-height:44px;min-width:44px}
   .flow,.comet{filter:none}
   .research video:not(:fullscreen){filter:contrast(1.025) saturate(.97)}
 }
@@ -480,9 +477,6 @@ main.travelling{will-change:transform}
       <div class="instrument">
         <div class="readout">
           <span>Virtual World / Physical World</span>
-          <button class="replay" type="button" aria-label="Replay robotics intro and research paths">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7a6 6 0 1 1 1 5M2 2v5h5"/></svg>Replay
-          </button>
         </div>
         <svg class="diagram" role="group" aria-label="Research projects. Select an arrow to jump to the work.">
           <defs>
@@ -512,7 +506,7 @@ main.travelling{will-change:transform}
   <h2 class="eyebrow" id="focus-title">Research Focus</h2>
   <ol class="focus" aria-labelledby="focus-title">
     <li><strong>Agentic Robotics with physical foundation model</strong> — Since 2024, I’ve been building robot agents that plan with geometric constraints (<em>GeoManip</em>), reason about spatial relationships (<em>SEAM</em>), and learn through multi-turn reinforcement learning (<em>ReasonManip</em>).</li>
-    <li><strong>Sim-Real co-RSI</strong> — I study how simulation and real-world experience can help humanoid robots improve their skills.</li>
+    <li><strong>Sim-Real co-RSI</strong> — I study how post-training in both simulation and real-world experience can help real robots improve performance.</li>
   </ol>
   <p>My long-term goal is to bring AI into the physical world, and evolve together!</p>
 </section>
@@ -1007,7 +1001,7 @@ const works = [
 ];
 const beats = ['agentic','physical','sandbox','pipeline'].map(target => works.filter(w => w.target === target));
 const duration = beatMs * beats.length;
-let frame, start, compact, mapVisible=true;
+let frame, start, compact;
 
 function highlight(work) {
   for (const w of works) {
@@ -1062,7 +1056,11 @@ function setRoute(w,d,words) {
   for (const path of w.group.querySelectorAll('.hit,.trace,.aura,.comet,.flow,.bridge')) path.setAttribute('d',d);
   w.words.innerHTML = words;
   w.length = w.line.getTotalLength();
-  const p = w.line.getPointAtLength(0);
+  // Sample the fixed routes once. The moving tips need no geometry reads
+  // after stroke/style changes, and the etched dots use the same samples.
+  const n=Math.ceil(w.length/4);
+  w.samples=Array.from({length:n+1},(_,i)=>w.line.getPointAtLength(Math.min(i*4,w.length)));
+  const p=w.samples[0];
   w.group.querySelector('.source').setAttribute('transform',`translate(${p.x} ${p.y})`);
   w.progress = -1;
 }
@@ -1559,6 +1557,21 @@ function layout() {
     const sim=w.target==='sandbox', x=sim?214:786;
     w.orbit=true;
     w.group.classList.add('orbit');
+    if (!w.rotor) {
+      // Use the same rotation as the gears, centred in SVG coordinates so
+      // the compact viewBox never moves the pivot. Keep labels and hits fixed.
+      const group=()=>document.createElementNS(diagram.namespaceURI,'g');
+      const pivot=group(), local=group();
+      w.rotor=group();
+      pivot.setAttribute('transform',`translate(${x} 319)`);
+      local.setAttribute('transform',`translate(${-x} -319)`);
+      w.rotor.style.setProperty('--turn',orbitMs+'ms');
+      w.rotor.style.setProperty('--rotation',sim?'-360deg':'360deg');
+      w.group.insertBefore(pivot,w.aura);
+      pivot.append(w.rotor);
+      w.rotor.append(local);
+      local.append(w.aura,w.line,w.comet,w.head);
+    }
     // Two exact semicircles share the centre of the fixed reticle.
     const sweep=sim ? 0 : 1, radius=126;
     const route=`M${x+radius} 319 a${radius} ${radius} 0 1 ${sweep} ${-2*radius} 0 a${radius} ${radius} 0 1 ${sweep} ${2*radius} 0Z`;
@@ -1593,9 +1606,7 @@ function makeFilaments() {
     dot(sky,x,y);
   }
   for (const w of [works[1],works[6]]) {
-    const n=Math.ceil(w.length/4);
-    for (let i=0;i<n;i++) {
-      const p=w.line.getPointAtLength(i*4);
+    for (const p of w.samples.slice(0,-1)) {
       for(let j=0;j<3;j++){
         const spread=2+random()**2*28;
         const x=p.x+(random()-.5)*spread*2, y=p.y+(random()-.5)*spread*2;
@@ -1613,7 +1624,22 @@ function makeFilaments() {
     <path d="M67 245C22 393 110 521 239 491 M789 144C915 137 976 292 924 413" opacity=".65"/>
     </g>`);
 }
+function pointAlong(w,d) {
+  const last=w.samples.length-1;
+  const i=Math.min(last-1,Math.floor(d/4));
+  const f=(d-i*4)/Math.min(4,w.length-i*4);
+  const a=w.samples[i], b=w.samples[i+1];
+  return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
+}
 function drawArrow(w,t) {
+  if (w.orbit) {
+    const spinning=t>=1;
+    if (spinning && !w.rotor.classList.contains('wheel')) {
+      w.rotor.style.animationDelay=-(t-1)*beatMs+'ms';
+    }
+    w.rotor.classList.toggle('wheel',spinning);
+    t=Math.min(1,t);
+  }
   if (w.progress === t) return;
   w.progress=t;
   w.group.style.visibility=t?'visible':'hidden';
@@ -1624,21 +1650,18 @@ function drawArrow(w,t) {
   const slope=w.orbit ? (beatMs/orbitMs)*w.length/sweep : .45;
   const u=Math.min(t,1);
   const ease=u*u*(3-2*u)*(1-slope)+u*slope;
-  const distance=orbiting ? (sweep+((t-1)*beatMs%orbitMs)/orbitMs*w.length)%w.length
-                          : ease*(w.orbit?sweep:w.length);
-  const tip=w.line.getPointAtLength(distance);
-  const base=w.line.getPointAtLength(orbiting?(distance+w.length-3)%w.length:Math.max(0,distance-3));
+  const distance=ease*(w.orbit?sweep:w.length);
+  const tip=pointAlong(w,distance);
+  const base=pointAlong(w,Math.max(0,distance-3));
   const angle=Math.atan2(tip.y-base.y,tip.x-base.x)*180/Math.PI;
   const scale=orbiting ? 1.35 : Math.min(w.target==='agentic'?1:1.35,distance/19);
   w.head.setAttribute('transform',`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${scale})`);
   w.head.classList.toggle('travel',t<1);
   w.flare.style.opacity=orbiting ? .5 : Math.min(1,(1-t)*7);
-  const end=orbiting?distance-10*scale:Math.max(0,distance-10*scale);
+  const end=Math.max(0,distance-10*scale);
   if (w.bridge) w.bridge.style.strokeDasharray=`${end} ${w.length+1}`;
-  const ink=orbiting?sweep-10*scale:end;
   for(const path of [w.line,w.aura]){
-    path.style.strokeDasharray=`${ink} ${orbiting?w.length-ink:w.length+1}`;
-    path.style.strokeDashoffset=ink-end;
+    path.style.strokeDasharray=`${end} ${orbiting?w.length-end:w.length+1}`;
   }
   const trail=orbiting?65:Math.min(end,w.orbit?65:Math.min(68*(1-t)*4,68));
   w.comet.style.strokeDasharray=`${trail*.04} ${trail*.13} ${trail*.09} ${trail*.08} ${trail*.66} ${orbiting?w.length-trail:w.length+1}`;
@@ -1669,33 +1692,18 @@ function finish() {
   map.classList.remove('drawing');
   draw(duration);
   enableMedia();
-  start=performance.now()-duration-introMs;
-  if (!reduced.matches && mapVisible) frame=requestAnimationFrame(tick);
 }
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => {
-    mapVisible=entry.isIntersecting;
-    map.classList.toggle('offscreen',!mapVisible);
-    if (map.classList.contains('drawing') || reduced.matches) return;
-    if (!mapVisible) {
-      cancelAnimationFrame(frame);
-      frame=null;
-    } else if (frame===null) frame=requestAnimationFrame(tick);
+    map.classList.toggle('offscreen',!entry.isIntersecting);
   }).observe(map);
 }
-let lastPaint = -Infinity;
 function tick(now) {
   if (start == null) start=now;
   const elapsed=now-start;
-  // Retain elapsed-time motion without repainting the resting SVG at 120 Hz.
-  if (elapsed >= introMs+duration && now-lastPaint < 30) {
-    frame = requestAnimationFrame(tick);
-    return;
-  }
-  lastPaint=now;
   if (intro) retreat(elapsed);
   if (page.classList.contains('travelling')) settlePage(elapsed);
-  if (elapsed>=introMs+duration && map.classList.contains('drawing')) return finish();
+  if (elapsed>=introMs+duration) return finish();
   if (elapsed>=introMs) draw(elapsed-introMs);
   frame = requestAnimationFrame(tick);
 }
@@ -2037,7 +2045,7 @@ document.querySelectorAll('.vla-demos').forEach(track => {
   window.addEventListener('pointercancel',end);
 });
 
-$('.replay').addEventListener('click', play);
+// End of gallery controls
 document.addEventListener('keydown', e => {
   if (map.classList.contains('drawing') && (e.key === 'Escape' || e.key === 'Tab')) finish();
 });
