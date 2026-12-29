@@ -107,9 +107,10 @@ function liveLab() {
 function gallery() {
   const wall = $('#wall')
   const button = $('#motion')
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let enabled = !reduced.matches && !saveBandwidth
-  let inView = false
+  // The small, silent hero plays independently of the gallery's data budget.
+  let enabled = true
+  let inView = !('IntersectionObserver' in window)
+  let attempt = 0
 
   const dialog = $('#gallery')
   const grid = $('#sample-grid')
@@ -304,8 +305,8 @@ function gallery() {
 
   if (typeof dialog.showModal === 'function') {
     for (const trigger of all('[data-gallery]')) trigger.addEventListener('click', async () => {
-      wall.pause()
       dialog.showModal()
+      sync()
       statusEl.textContent = 'Loading motions…'
       try {
         if (typeof SAMPLES === 'undefined') await loadData(dialog.dataset.script)
@@ -367,31 +368,27 @@ function gallery() {
     button.classList.toggle('playing', enabled)
   }
   function sync() {
+    const id = ++attempt
     render()
-    if (!enabled || !inView || overlayOpen() || document.hidden) return wall.pause()
+    wall.autoplay = enabled && inView && !overlayOpen() && !document.hidden
+    if (!wall.autoplay) return wall.pause()
     wall.muted = true
     attachVideo(wall).play().catch(error => {
-      if (error.name !== 'AbortError') {
-        enabled = false
-        render()
-      }
+      if (id !== attempt || error.name === 'AbortError') return
+      wall.autoplay = false
+      enabled = false
+      render()
     })
   }
   button.onclick = () => {
     enabled = !enabled
     sync()
   }
-  reduced.addEventListener('change', () => {
-    if (reduced.matches) {
-      enabled = false
-      sync()
-    }
-  })
   document.addEventListener('visibilitychange', sync)
   $('#live-lab').addEventListener('toggle', sync)
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting
+    new IntersectionObserver(entries => {
+      inView = entries.at(-1).isIntersecting
       sync()
     }).observe($('.hero'))
   }
