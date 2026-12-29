@@ -507,7 +507,7 @@ html:has(.film-room[open]){overflow:hidden}
       <div class="instrument">
         <div class="readout">
           <span>Virtual World / Physical World</span>
-          <button type="button" class="watch-film" aria-haspopup="dialog"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>Watch My Work Intro <time datetime="PT2M13S">2:13</time></button>
+          <button type="button" class="watch-film" aria-haspopup="dialog"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>Watch My Work Intro <time datetime="PT2M15S">2:15</time></button>
         </div>
         <svg class="diagram" role="group" aria-label="Research projects. Select an arrow to jump to the work.">
           <defs>
@@ -2083,14 +2083,13 @@ document.querySelectorAll('.vla-demos').forEach(track => {
 
 // End of gallery controls
 // Each chapter is keyed to the same route as its paper on the research map.
-const filmChapters = [{work:'geo',file:'watch-geo.mp4?v=flow-v30'}];
+const filmChapters = [{work:'geo',file:'watch-geo.mp4?v=flow-v35'}];
 function setupFilm() {
   const launch=$('.watch-film'), room=$('.film-room'), screen=$('.film-map');
   const scope=map.querySelector('.scope'), action=room.querySelector('.film-action');
-  let current, zoom, index, leaving=false, focusTimer, readyTimer, paused=[];
+  let current, zoom, index, leaving=false, readyTimer, paused=[];
   function busy(value) { room.setAttribute('aria-busy',String(value)); }
   function clearChapter() {
-    clearTimeout(focusTimer);
     clearTimeout(readyTimer);
     busy(false);
     action.hidden=true;
@@ -2106,7 +2105,6 @@ function setupFilm() {
   function exit(completed=false) {
     if (!room.open || leaving) return;
     leaving=true;
-    clearTimeout(focusTimer);
     clearTimeout(readyTimer);
     current?.pause();
     busy(false);
@@ -2175,7 +2173,7 @@ function setupFilm() {
   }
   function chapter(i) {
     index=i;
-    const part=filmChapters[i], work=works.find(w=>w.key===part.work);
+    const part=filmChapters[i];
     const v=current=document.createElement('video');
     v.playsInline=true;
     v.preload='auto';
@@ -2193,7 +2191,6 @@ function setupFilm() {
       action.hidden=true;
       if (revealed) return;
       revealed=true;
-      if (!reduced.matches && zoom) enterDial();
       room.classList.add('projecting');
     });
     v.addEventListener('waiting',()=>{if (v===current && !leaving) busy(true);});
@@ -2209,45 +2206,17 @@ function setupFilm() {
     });
     v.src=part.file;
     v.load();
-    if (reduced.matches || !screen.animate) {highlight(work);project(v);return;}
-    const r=map.getBoundingClientRect(), label=work.words.querySelector('.label').getBoundingClientRect();
+    if (reduced.matches || !screen.animate) {project(v);return;}
+    const r=map.getBoundingClientRect();
     const bounds=screen.getBoundingClientRect(), W=room.clientWidth,H=room.clientHeight;
-    const x=label.left+label.width/2-bounds.left, y=label.top+label.height/2-bounds.top;
     const fit=Math.min(W*.94/bounds.width,H*.89/bounds.height);
-    const unit=Math.min(W/1280,H/720);
-    const focus=Math.max(fit*1.32,unit*246/label.width);
-    const pose=(cx,cy,s)=>'translate('+(W/2-s*cx)+'px,'+(H/2-s*cy)+'px) scale('+s+')';
-    const wide=pose(bounds.width/2,bounds.height/2,fit);
-    const close=pose(x,y,focus);
+    const wide='translate('+((W-bounds.width*fit)/2)+'px,'+((H-bounds.height*fit)/2)+'px) scale('+fit+')';
     const initial=i?wide:'translate('+r.left+'px,'+r.top+'px)';
     zoom=screen.animate([{transform:initial},{transform:wide}],{
       duration:435,fill:'both',easing:'cubic-bezier(.21,.68,.27,.94)'
     });
-    focusTimer=setTimeout(()=>highlight(work),180);
+    // The film now starts on the full map and includes the push into GeoManip.
     readyTimer=setTimeout(()=>project(v),425);
-    // Keep the live map visible while buffering. Start the push on the first
-    // playing frame and put the axis of the projected dial on the label.
-    function enterDial(){
-      const box=work.words.querySelector('.label').getBoundingClientRect();
-      const dx=box.left+box.width/2-W/2,dy=box.top+box.height/2-H/2;
-      const from=getComputedStyle(screen).transform;
-      const factor=box.width/(label.width*focus);
-      const ease='cubic-bezier(.26,.57,.22,1)';
-      zoom.cancel();
-      zoom=screen.animate([
-        {transform:initial,offset:0,easing:'ease-out'},
-        {transform:from,offset:.46,easing:ease},
-        {transform:close,offset:1}
-      ],{duration:940,fill:'both'});
-      zoom.currentTime=940*.46;
-      v.style.mixBlendMode='screen';
-      const fly=v.animate([
-        {transform:'translate('+dx+'px,'+dy+'px) scale('+factor+')',opacity:0,offset:0},
-        {transform:'translate('+(dx*.65)+'px,'+(dy*.65)+'px) scale('+(factor*.65+.35)+')',opacity:.92,offset:.35},
-        {transform:'translate(0,0) scale(1)',opacity:1,offset:1}
-      ],{duration:940*.54,easing:ease});
-      fly.onfinish=()=>{v.style.mixBlendMode='';};
-    }
   }
   launch.addEventListener('click',()=>{
     if(room.open) return;
