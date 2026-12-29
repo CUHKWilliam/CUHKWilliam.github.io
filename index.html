@@ -190,6 +190,10 @@ main.travelling{will-change:transform}
 .focus li::marker{color:#bcf89e;font-weight:600}
 .bio .availability,.bio a,.profile a{color:#bcf89e}
 .bio a,.profile a{text-underline-offset:3px}
+.blog-link{display:flex;align-items:baseline;gap:clamp(16px,4vw,56px);margin:0 0 32px;padding:18px 0;border-block:1px solid #294136;color:#ecf7e9;font-size:clamp(16px,2vw,21px);font-weight:550;line-height:1.4;letter-spacing:-.025em;text-decoration:none}
+.blog-link:hover,.blog-link:focus-visible{color:#bcf89e}
+.blog-link:focus-visible{outline:2px solid #bcf89e;outline-offset:4px}
+.blog-link::after{content:"→";margin-left:auto;color:#bcf89e}
 .map.offscreen .wheel,.map.offscreen .flow{animation-play-state:paused!important}
 .video-frame{position:relative}
 .video-frame button{position:absolute;inset:0;margin:auto;border-radius:50%;background:#04170ed9;border:1px solid #bcf89e;width:48px;height:48px;display:grid;place-items:center}
@@ -524,6 +528,7 @@ html:has(.film-room[open]){overflow:hidden}
     </div>
   </div>
 </section>
+<a class="blog-link" href="blog/high-frequency-control/index.html"><span class="eyebrow">Blog</span><span>A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation</span></a>
 <section class="bio" aria-labelledby="bio-title">
   <h2 class="eyebrow" id="bio-title">Short Bio</h2>
   <p class="availability">

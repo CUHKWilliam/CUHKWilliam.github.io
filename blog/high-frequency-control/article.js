@@ -1,0 +1,1355 @@
+'use strict'
+
+const $ = selector => document.querySelector(selector)
+const all = selector => Array.from(document.querySelectorAll(selector))
+const decimal = (n, digits = 1) => n.toLocaleString('en-US', {
+  minimumFractionDigits: digits, maximumFractionDigits: digits
+})
+
+const network = navigator.connection
+const saveBandwidth = network?.saveData || /^(slow-2g|2g|3g)$/.test(network?.effectiveType)
+const compact = saveBandwidth || matchMedia('(max-width: 760px)').matches
+const prefersStill = matchMedia('(prefers-reduced-motion: reduce)').matches
+const overlayOpen = () => Boolean(document.querySelector('dialog[open]'))
+
+function prepareMedia() {
+  const posters = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue
+      target.poster = target.dataset.poster
+      posters.unobserve(target)
+    }
+  }, {rootMargin: '280px 0px'})
+  for (const video of all('video')) {
+    if (video.dataset.poster) posters.observe(video)
+    const source = video.getAttribute('src') || video.querySelector('source')?.getAttribute('src')
+    if (compact && source?.endsWith('.mp4') && video.canPlayType('video/mp4')) {
+      video.src = source.replace(/[^/]+$/, 'compact/$&')
+    }
+  }
+}
+
+function liveLab() {
+  const dialog = $('#live-lab')
+  const link = $('#launch-lab')
+  const mount = $('#lab-mount')
+  if (!dialog.showModal) return
+  link.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    dialog.showModal()
+    const message = document.createElement('p')
+    message.textContent = 'Loading the interactive simulation…'
+    const frame = document.createElement('iframe')
+    frame.title = 'Interactive tabletop manipulation'
+    frame.allow = 'fullscreen'
+    frame.onload = () => message.remove()
+    frame.src = link.href
+    mount.replaceChildren(message, frame)
+  }
+  // Removing the browsing context stops the simulation worker and WebGL draws.
+  dialog.onclose = () => mount.replaceChildren()
+  dialog.onclick = event => { if (event.target === dialog) dialog.close() }
+}
+
+function gallery() {
+  const wall = $('#wall')
+  const button = $('#motion')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let enabled = !reduced.matches && !saveBandwidth
+  let inView = false
+
+  const dialog = $('#gallery')
+  const grid = $('#sample-grid')
+  const statusEl = $('#gallery-status')
+  const playAllBtn = $('#gallery-playall')
+  const searchInput = $('#gallery-search')
+  const filterBtns = all('.gallery-filters button')
+  const focusBox = $('#sample-focus')
+  const focusVideo = $('#focus-video')
+  const focusTitle = $('#focus-title')
+  const focusMeta = $('#focus-meta')
+
+  const base = typeof SAMPLES_BASE === 'string' ? SAMPLES_BASE : 'samples/'
+  const items = typeof SAMPLES !== 'undefined' ? SAMPLES : []
+
+  let activeDataset = 'ALL'
+  let filtered = items
+  const webm = Boolean(focusVideo.canPlayType('video/webm; codecs="vp9"'))
+  let gridPlaying = !saveBandwidth && !prefersStill && webm
+  playAllBtn.textContent = gridPlaying ? 'Pause all' : 'Play all'
+  let focusIndex = -1
+  let streamedSet = new Set()
+  let inViewTiles = new Set()
+  let loadingCount = 0
+  const MAX_CONCURRENT = compact ? 2 : 4
+  const queue = []
+  let observer = null
+  let mounted = false
+
+  function clipUrl(entry, focus = false) {
+    if (!webm || (focus && focusVideo.canPlayType('video/mp4'))) return base + '../replays/' + entry[1] + '.mp4'
+    return base + entry[1] + '.webm'
+  }
+
+  function updateStatus() {
+    let playingNow = 0
+    inViewTiles.forEach(tile => {
+      if (tile.classList.contains('ready') && !tile.video.paused) playingNow++
+    })
+    statusEl.textContent = filtered.length + ' motions · ' + playingNow + ' playing · ' + streamedSet.size + ' streamed'
+  }
+
+  function pumpQueue() {
+    while (gridPlaying && dialog.open && focusBox.hidden && loadingCount < MAX_CONCURRENT && queue.length > 0) {
+      const tile = queue.shift()
+      if (!tile || !tile.isConnected || !inViewTiles.has(tile) || tile.dataset.loaded === '1') continue
+      tile.dataset.loaded = '1'
+      loadingCount++
+      const v = tile.video
+      const done = () => {
+        if (tile.dataset.settled === '1') return
+        tile.dataset.settled = '1'
+        loadingCount = Math.max(0, loadingCount - 1)
+        pumpQueue()
+      }
+      v.onloadeddata = () => {
+        tile.classList.add('ready')
+        streamedSet.add(tile.entry[0])
+        done()
+        if (gridPlaying && dialog.open && focusBox.hidden && inViewTiles.has(tile)) {
+          v.play().then(updateStatus).catch(() => {})
+        }
+        updateStatus()
+      }
+      v.onerror = () => {
+        done()
+        updateStatus()
+      }
+      v.preload = 'auto'
+      v.src = clipUrl(tile.entry)
+      v.load()
+    }
+  }
+
+  function activateTile(tile, atFront = false) {
+    inViewTiles.add(tile)
+    if (tile.dataset.loaded === '1') {
+      if (gridPlaying && dialog.open && focusBox.hidden) tile.video.play().catch(() => {})
+      updateStatus()
+      return
+    }
+    if (!gridPlaying) return
+    if (!queue.includes(tile)) {
+      if (atFront) queue.unshift(tile)
+      else queue.push(tile)
+    }
+    pumpQueue()
+    updateStatus()
+  }
+
+  function deactivateTile(tile) {
+    inViewTiles.delete(tile)
+    const idx = queue.indexOf(tile)
+    if (idx !== -1) queue.splice(idx, 1)
+    const v = tile.video
+    v.pause()
+    if (v.hasAttribute('src')) {
+      v.onloadeddata = null
+      v.onerror = null
+      v.removeAttribute('src')
+      v.load()
+      if (tile.dataset.loaded === '1' && tile.dataset.settled !== '1') {
+        loadingCount = Math.max(0, loadingCount - 1)
+        pumpQueue()
+      }
+      tile.dataset.loaded = '0'
+      tile.dataset.settled = '0'
+      tile.classList.remove('ready')
+    }
+    updateStatus()
+  }
+
+  function clearAllStreams() {
+    queue.length = 0
+    loadingCount = 0
+    Array.from(inViewTiles).forEach(deactivateTile)
+    inViewTiles.clear()
+  }
+
+  function openFocus(idx) {
+    if (idx < 0 || idx >= filtered.length) return
+    focusIndex = idx
+    const entry = filtered[idx]
+    inViewTiles.forEach(t => t.video.pause())
+    grid.hidden = true
+    focusBox.hidden = false
+    focusTitle.textContent = '#' + entry[0] + ' · ' + entry[1]
+    focusMeta.textContent = entry[2] + ' · ' + entry[3].toFixed(1) + ' s · peak ' + entry[4].toFixed(1) + ' cm / ' + entry[5].toFixed(1) + '°'
+    focusVideo.src = clipUrl(entry, true)
+    focusVideo.play().catch(() => {})
+    $('#focus-prev').disabled = idx === 0
+    $('#focus-next').disabled = idx === filtered.length - 1
+  }
+
+  function closeFocus() {
+    focusIndex = -1
+    focusVideo.pause()
+    focusVideo.removeAttribute('src')
+    focusVideo.load()
+    focusBox.hidden = true
+    grid.hidden = false
+    if (gridPlaying) {
+      inViewTiles.forEach(t => {
+        if (t.classList.contains('ready')) t.video.play().catch(() => {})
+      })
+    }
+    updateStatus()
+  }
+
+  function buildGrid() {
+    clearAllStreams()
+    if (observer) observer.disconnect()
+    const q = searchInput.value.trim().toLowerCase()
+    filtered = items.filter(entry => {
+      if (activeDataset !== 'ALL' && entry[2] !== activeDataset) return false
+      if (q && !entry[0].includes(q) && !entry[1].toLowerCase().includes(q) && !entry[2].toLowerCase().includes(q)) return false
+      return true
+    })
+    grid.innerHTML = ''
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="sample-empty">No matching motions.</div>'
+      updateStatus()
+      return
+    }
+    observer = new IntersectionObserver(entries => {
+      const incoming = []
+      for (const e of entries) {
+        if (!e.target.isConnected) continue
+        if (e.isIntersecting) incoming.push(e)
+        else deactivateTile(e.target)
+      }
+      incoming.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+      // Insert top-to-bottom at front of queue so visible tiles stream first
+      for (let i = incoming.length - 1; i >= 0; i--) {
+        activateTile(incoming[i].target, true)
+      }
+    }, { root: grid, rootMargin: '140px 0px' })
+
+    const frag = document.createDocumentFragment()
+    filtered.forEach((entry, idx) => {
+      const tile = document.createElement('button')
+      tile.type = 'button'
+      tile.className = 'sample-tile'
+      tile.entry = entry
+      const shortName = entry[1].replace(/^(hot3d|oakink|taco|arctic_dataset)_/i, '')
+      tile.innerHTML =
+        '<div class="sample-media">' +
+          '<video muted loop playsinline preload="none"></video>' +
+          '<div class="sample-badge"><span>#' + entry[0] + ' · ' + entry[2] + '</span><b>' + entry[4].toFixed(1) + ' cm</b></div>' +
+        '</div>' +
+        '<div class="sample-cap"><strong title="' + entry[1] + '">' + shortName + '</strong><span>' + entry[3].toFixed(1) + 's</span></div>'
+      const pos = Number(entry[0]) - 1
+      tile.querySelector('.sample-media').style.backgroundPosition =
+        (pos % 24) * 100 / 23 + '% ' + Math.floor(pos / 24) * 100 / 24 + '%'
+      tile.video = tile.querySelector('video')
+      tile.video.muted = true
+      tile.onclick = () => openFocus(idx)
+      frag.appendChild(tile)
+      observer.observe(tile)
+    })
+    grid.appendChild(frag)
+    grid.scrollTop = 0
+    updateStatus()
+  }
+
+  if (typeof dialog.showModal === 'function') {
+    for (const trigger of all('[data-gallery]')) trigger.addEventListener('click', () => {
+      wall.pause()
+      dialog.showModal()
+      if (!mounted) {
+        mounted = true
+        buildGrid()
+      } else if (focusBox.hidden) {
+        buildGrid()
+      }
+    })
+    dialog.addEventListener('close', () => {
+      closeFocus()
+      clearAllStreams()
+      sync()
+    })
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close()
+    })
+  }
+
+  filterBtns.forEach(btn => {
+    btn.onclick = () => {
+      activeDataset = btn.dataset.ds
+      filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)))
+      if (!focusBox.hidden) closeFocus()
+      buildGrid()
+    }
+  })
+  searchInput.oninput = () => {
+    if (!focusBox.hidden) closeFocus()
+    buildGrid()
+  }
+  playAllBtn.onclick = () => {
+    gridPlaying = !gridPlaying
+    playAllBtn.textContent = gridPlaying ? 'Pause all' : 'Play all'
+    inViewTiles.forEach(tile => {
+      if (gridPlaying) activateTile(tile)
+      else tile.video.pause()
+    })
+    updateStatus()
+  }
+  $('#focus-close').onclick = closeFocus
+  $('#focus-prev').onclick = () => openFocus(focusIndex - 1)
+  $('#focus-next').onclick = () => openFocus(focusIndex + 1)
+  dialog.addEventListener('keydown', event => {
+    if (focusBox.hidden) return
+    if (event.key === 'ArrowLeft' && focusIndex > 0) {
+      event.preventDefault()
+      openFocus(focusIndex - 1)
+    } else if (event.key === 'ArrowRight' && focusIndex < filtered.length - 1) {
+      event.preventDefault()
+      openFocus(focusIndex + 1)
+    }
+  })
+
+  function render() {
+    button.hidden = false
+    button.textContent = enabled ? 'Pause background' : 'Play background'
+    button.classList.toggle('playing', enabled)
+  }
+  function sync() {
+    render()
+    if (!enabled || !inView || overlayOpen() || document.hidden) return wall.pause()
+    wall.muted = true
+    wall.play().catch(error => {
+      if (error.name !== 'AbortError') {
+        enabled = false
+        render()
+      }
+    })
+  }
+  button.onclick = () => {
+    enabled = !enabled
+    sync()
+  }
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) {
+      enabled = false
+      sync()
+    }
+  })
+  document.addEventListener('visibilitychange', sync)
+  $('#live-lab').addEventListener('toggle', sync)
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      sync()
+    }).observe($('.hero'))
+  }
+  sync()
+}
+
+function bindSwipe(slides, move) {
+  slides.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    move(event.key === 'ArrowRight' ? 1 : -1)
+  }
+  let drag
+  slides.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return
+    slides.setPointerCapture(event.pointerId)
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY}
+  }
+  slides.onpointerup = event => {
+    if (drag?.id !== event.pointerId) return
+    const dx = event.clientX - drag.x
+    const dy = event.clientY - drag.y
+    drag = null
+    if (Math.abs(dx) > Math.max(32, Math.abs(dy))) move(dx < 0 ? 1 : -1)
+  }
+  slides.onpointercancel = () => { drag = null }
+  let wheelDistance = 0
+  let wheelTimer
+  slides.addEventListener('wheel', event => {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+    event.preventDefault()
+    clearTimeout(wheelTimer)
+    wheelTimer = setTimeout(() => { wheelDistance = 0 }, 160)
+    if (wheelDistance === null) return
+    wheelDistance += event.deltaX
+    if (Math.abs(wheelDistance) > 30) {
+      move(Math.sign(wheelDistance))
+      wheelDistance = null
+    }
+  }, {passive: false})
+}
+
+// Track explicit pauses separately from suspension while the figure is off screen.
+function autoLoop(element, start, stop, threshold = .2) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let wanted = !reduced.matches && !saveBandwidth
+  let visible = false
+  let running = false
+  function sync() {
+    const next = wanted && visible && !document.hidden && !overlayOpen()
+    if (running === next) return
+    running = next
+    if (running) start()
+    else stop()
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= threshold
+    sync()
+  }, {threshold}).observe(element)
+  document.addEventListener('visibilitychange', sync)
+  $('#live-lab').addEventListener('toggle', sync)
+  $('#gallery')?.addEventListener('toggle', sync)
+  reduced.addEventListener('change', () => { if (reduced.matches) set(false) })
+  function set(value) { wanted = value; sync() }
+  function toggle() {
+    if (!visible) element.scrollIntoView({block: 'center'})
+    set(!running)
+  }
+  return {set, toggle, get running() { return running }}
+}
+
+function tickPlayer(key, container, examples, paint, setup) {
+  const videos = Array.from(container.querySelectorAll('video'))
+  const range = $('#' + key + '-frame')
+  const play = $('#' + key + '-play')
+  const next = $('#' + key + '-next')
+  const back = $('#' + key + '-back')
+  const clock = $('#' + key + '-time')
+  const figure = container.closest('figure')
+  const buttons = Array.from(figure.querySelectorAll('.grip-cases button'))
+  let active, clip, record, current, request
+  function show(i) {
+    i = Math.min(record.frames.length - 1, Math.max(0, i))
+    if (i === current) return
+    current = i
+    range.value = i
+    back.disabled = i === 0
+    next.disabled = i === record.frames.length - 1
+    clock.textContent = ((record.start + i) / 20).toFixed(2) + ' s'
+    range.setAttribute('aria-valuetext', clock.textContent)
+    paint(record.frames[i], i, record)
+  }
+  function follow() {
+    show(Math.floor(clip.currentTime * record.rate + 1e-5))
+    request = requestAnimationFrame(follow)
+  }
+  function pause() {
+    cancelAnimationFrame(request)
+    clip.pause()
+    play.textContent = 'Play'
+  }
+  function start() {
+    play.textContent = 'Pause'
+    clip.play().catch(error => {
+      if (error.name !== 'AbortError') loop.set(false)
+    })
+    follow()
+  }
+  const loop = autoLoop(container, start, pause)
+  function seek(i) {
+    loop.set(false)
+    show(i)
+    clip.currentTime = (current + .001) / record.rate
+  }
+  function select(i, autoplay = true) {
+    if (clip) pause()
+    active = (i + videos.length) % videos.length
+    videos.forEach((video, j) => { video.hidden = j !== active })
+    clip = videos[active]
+    record = examples[active]
+    current = -1
+    range.max = record.frames.length - 1
+    if (clip.readyState) clip.currentTime = 0
+    buttons.forEach((button, j) => button.setAttribute('aria-pressed', String(j === active)))
+    setup(record, seek, active)
+    show(0)
+    if (loop.running) start()
+    else if (autoplay && !matchMedia('(prefers-reduced-motion: reduce)').matches) loop.set(true)
+  }
+  buttons.forEach((button, i) => {
+    button.onclick = () => {
+      select(i)
+      const bounds = clip.getBoundingClientRect()
+      if (bounds.bottom > innerHeight || bounds.top < 0) figure.scrollIntoView({block: 'start'})
+    }
+  })
+  bindSwipe(container.querySelector('.descent-poses'), delta => select(active + delta))
+  if (key === 'step') $('#inspect-bottle').onclick = () => {
+    loop.set(false)
+    select(0, false)
+    container.scrollIntoView({block: 'center'})
+  }
+  back.onclick = () => seek(current - 1)
+  next.onclick = () => seek(current + 1)
+  play.onclick = loop.toggle
+  range.oninput = () => seek(Number(range.value))
+  select(0, false)
+}
+
+function localOptimization() {
+  const chart = $('#cost-curve')
+  const table = $('#contact-terms')
+  const parts = ['Thumb', 'Index', 'Middle', 'Ring', 'Little', 'Palm']
+  table.innerHTML = '<div><span>Part</span><span>Gap</span><span>Request</span><span>Predict</span><span>Cost</span></div>' +
+    parts.map(name => '<div><span>' + name + '</span><b></b><b></b><b></b><b></b></div>').join('')
+  const rows = all('#contact-terms div').slice(1)
+  function setup({frames, start}, seek) {
+    const top = Math.ceil(Math.max(...frames.map(f => f.cost[0])) / 10) * 10
+    const x = i => 36 + 314 * i / (frames.length - 1)
+    const y = v => 115 - 102 * v / top
+    const lines = frames.map(f => [f.cost[0], f.cost[1] + f.cost[2]])
+    chart.innerHTML = [0, top / 2, top].map(v =>
+      '<path d="M36 ' + y(v) + 'H350" stroke="var(--line)"/><text x="30" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '</text>'
+    ).join('') + [0, frames.length - 1].map((i, j) =>
+      '<text x="' + x(i) + '" y="137" text-anchor="' + (j ? 'end' : 'start') + '">' + ((i + start) / 20).toFixed(2) + ' s</text>'
+    ).join('') + '<path id="cost-now" stroke="var(--muted)" d="M0 8V115"/>' +
+      ['var(--sand)', 'var(--mint)'].map((color, j) =>
+        '<polyline fill="none" stroke="' + color + '" stroke-width="2" points="' +
+        lines.map((row, i) => x(i) + ',' + y(row[j])).join(' ') + '"/><circle r="4" fill="' + color + '"/>'
+      ).join('')
+    chart.onclick = event => {
+      const px = (event.clientX - chart.getBoundingClientRect().left) * 360 / chart.clientWidth
+      seek(Math.round((px - 36) / 314 * (frames.length - 1)))
+    }
+    const dots = all('#cost-curve circle')
+    cursor = i => {
+      $('#cost-now').setAttribute('transform', 'translate(' + x(i) + ')')
+      dots.forEach((dot, j) => {
+        dot.setAttribute('cx', x(i))
+        dot.setAttribute('cy', y(lines[i][j]))
+      })
+    }
+  }
+  let cursor
+  function paint(frame, i) {
+    const [before, gaps, motion] = frame.cost
+    $('#local-before').textContent = before.toFixed(2)
+    $('#local-cost').textContent = (gaps + motion).toFixed(2)
+    $('#gap-cost').textContent = gaps.toFixed(2)
+    $('#motion-cost').textContent = motion.toFixed(2)
+    $('#row-count').textContent = frame.rows.length
+    cursor(i)
+    rows.forEach((row, digit) => {
+      const values = frame.rows.find(r => r[0] === digit)
+      row.querySelectorAll('b').forEach((cell, j) => {
+        cell.textContent = values ? values[j + 1].toFixed(2) : '—'
+      })
+    })
+  }
+  tickPlayer('step', $('.descent'), controlTicks.local, paint, setup)
+}
+
+function contactModes() {
+  const buttons = all('[data-mode]')
+  function setup({frames}, seek) {
+    const path = frames.filter((frame, i) => frame.state !== frames[i - 1]?.state)
+    $('#mode-path').textContent = path.map(f => buttons[f.state].textContent).join(' → ')
+    buttons.forEach((button, mode) => {
+      const first = frames.findIndex(f => f.state === mode)
+      button.disabled = first < 0
+      button.onclick = () => seek(first)
+    })
+  }
+  const settings = [
+    ['Contact solve', 'Off', 'On', 'On'],
+    ['Previous correction¹', '0.93', '1.00', '1.00'],
+    ['Contact gain', '—', '0.80', '0.80'],
+    ['Wrist gain¹', '—', '+0.75', '−0.50'],
+    ['Pose gain²', '—', '0.5525', '0.312'],
+    ['Previous wrist²', '0.93', '0.42', '1.00'],
+    ['Pose adjustment²', '—', '0.58', '1.00'],
+    ['Local correction²', '—', '1.00', '0.55']
+  ]
+  $('#mode-params').innerHTML = settings.map(([name]) =>
+    '<div><span>' + name + '</span><b></b></div>').join('')
+  const rows = all('#mode-params > div')
+  function paint({state, object, count, angle, lag, soon}, i, {frames}) {
+    $('#mode-target').textContent = object
+    let start = i
+    while (start > 0 && frames[start - 1].state === state) start--
+    const from = frames[start - 1]?.state ?? state
+    $('#mode-count').textContent = count + ' / 5'
+    $('#mode-angle').textContent = count >= 2 ? angle.toFixed(1) + '°' : '—'
+    $('#mode-error').textContent = lag.toFixed(2) + ' mm'
+    $('#mode-soon').textContent = soon ? 'Yes' : 'No'
+    $('#mode-name').textContent = buttons[state].textContent
+    buttons.forEach((button, j) => button.setAttribute('aria-pressed', String(j === state)))
+    rows.forEach((row, j) => {
+      const values = settings[j]
+      const changed = i - start < 3 && values[from + 1] !== values[state + 1]
+      row.classList.toggle('changed', changed)
+      row.lastElementChild.textContent = (changed ? values[from + 1] + ' → ' : '') + values[state + 1]
+    })
+  }
+  tickPlayer('fsm', $('.modes .duo'), controlTicks.modes, paint, setup)
+}
+
+function planningSteps() {
+  const tasks = ['Open a mixer', 'Lift a roller', 'Rotate a coffee pot']
+  const effects = ['Hinge angle change', 'Roller height change', 'Coffee pot rotation']
+  const rows = all('.finalists > div').slice(1)
+  const strip = $('#mpc-sequence')
+  const letters = 'ABC'
+  let steps
+  function setup({frames, start}, seek, task) {
+    $('#mpc-task').textContent = tasks[task]
+    $('#mpc-effect').textContent = effects[task]
+    steps = frames.map(({winner}, i) => {
+      const button = document.createElement('button')
+      button.textContent = letters[winner]
+      button.setAttribute('aria-label', ((start + i) / 20).toFixed(2) + ' s, plan ' + letters[winner])
+      button.onclick = () => seek(i)
+      return button
+    })
+    strip.replaceChildren(...steps)
+  }
+  function paint({winner, nominal, cost, horizon, wrist, motion}, i, record) {
+    $('#mpc-look').textContent = horizon + ' ms forecast'
+    $('#mpc-choice').textContent = 'Send ' + letters[winner]
+    rows.forEach((row, index) => {
+      row.classList.toggle('selected', index === winner)
+      row.children[1].textContent = decimal(nominal[index], 2)
+      row.lastElementChild.textContent = decimal(cost[index], 2)
+    })
+    $('#mpc-index').textContent = (i + 1) + ' / ' + steps.length
+    $('#mpc-wrist').textContent = decimal(wrist, 2) + ' mm'
+    $('#mpc-motion').textContent = decimal(motion, 2) + record.unit
+    steps.forEach((button, j) => button.setAttribute('aria-pressed', String(i === j)))
+  }
+  tickPlayer('mpc', $('.planning .duo'), controlTicks.planning, paint, setup)
+  $('#open-forecast').onclick = () => { $('#forecast-detail').open = true }
+}
+
+// Per-hand mode transitions at 20 Hz, keyed by the corresponding replay.
+const replayStates = {
+  dino: {"poster":191,"hands":[[[0,"approach"]],[[0,"approach"],[49,"carry"],[357,"approach"]]]},
+  laptop: {"poster":686,"hands":[[[0,"approach"],[93,"engage"],[122,"carry"],[172,"engage"],[195,"approach"],[251,"engage"],[312,"carry"],[345,"approach"],[451,"engage"],[475,"carry"],[553,"engage"],[558,"approach"],[621,"engage"],[648,"carry"],[732,"approach"],[837,"engage"],[856,"approach"]],[[0,"approach"],[93,"engage"],[202,"approach"],[258,"engage"],[343,"carry"],[345,"approach"],[451,"engage"],[474,"carry"],[555,"engage"],[572,"approach"],[622,"engage"],[732,"approach"],[837,"engage"],[856,"approach"]]]},
+  knife: {"poster":162,"hands":[[[0,"approach"]],[[0,"approach"],[56,"carry"],[179,"approach"]]]},
+  pitcher: {"poster":522,"hands":[[[0,"approach"],[17,"carry"],[584,"approach"]],[[0,"approach"],[17,"engage"],[20,"carry"],[584,"approach"]]]}
+}
+
+function showHandStates(clip) {
+  const key = clip.dataset.replay
+  const record = replayStates[key]
+  const panel = document.createElement('div')
+  panel.className = 'hand-states'
+  panel.innerHTML = '<span>Left <b></b></span><time></time><span>Right <b></b></span>'
+  clip.after(panel)
+  const sides = panel.querySelectorAll('b')
+  const clock = panel.querySelector('time')
+  function update(tick) {
+    clock.textContent = (tick / 20).toFixed(2) + ' s'
+    record.hands.forEach((log, i) => {
+      const mode = log.findLast(([start]) => start <= tick)[1]
+      sides[i].textContent = mode[0].toUpperCase() + mode.slice(1)
+      sides[i].dataset.mode = mode
+    })
+  }
+  update(record.poster)
+  const showTime = () => update(Math.floor(clip.currentTime * 40 + 1e-5))
+  clip.addEventListener('seeked', showTime)
+  if (clip.requestVideoFrameCallback) {
+    const onFrame = (_, frame) => {
+      update(Math.round(frame.mediaTime * 40))
+      clip.requestVideoFrameCallback(onFrame)
+    }
+    clip.requestVideoFrameCallback(onFrame)
+  } else {
+    clip.addEventListener('timeupdate', showTime)
+  }
+}
+
+// Each decision contains 75 nominal frames, 100 stress-test frames and 50
+// frames of the executed command. Only the chosen pane moves during execution.
+function planReplay() {
+  const movie = $('#plan-video')
+  const play = $('#plan-play')
+  const range = $('#plan-frame')
+  const times = all('.decision-times button')
+  const phases = all('.plan-phases button')
+  const panels = all('.plan-costs > div')
+  const overlays = all('.plan-overlay span')
+  const decisions = [
+    {
+      "models": [
+        [
+          283.5,
+          "1.13"
+        ],
+        [
+          353.7,
+          "0.88"
+        ]
+      ],
+      "scores": [
+        [
+          158.2363,
+          169.1777,
+          236.933
+        ],
+        [
+          2938.8006,
+          4253.1216,
+          352298.5114
+        ],
+        [
+          944.4281,
+          1308.9572,
+          97078.2483
+        ]
+      ],
+      "duration": 600,
+      "rise": 9.6
+    },
+    {
+      "models": [
+        [
+          278.1,
+          "1.15"
+        ],
+        [
+          342.9,
+          "0.90"
+        ]
+      ],
+      "scores": [
+        [
+          137.5189,
+          139.5078,
+          141.5236
+        ],
+        [
+          762.5555,
+          653.171,
+          1062.2452
+        ],
+        [
+          325.5629,
+          297.4732,
+          411.6485
+        ]
+      ],
+      "duration": 550,
+      "rise": 11.86
+    }
+  ]
+  let request, current = -1, section = -1
+  function paint(frame) {
+    if (frame === current) return
+    current = frame
+    range.value = frame
+    const index = Math.floor(frame / 225)
+    const offset = frame % 225
+    const phase = offset < 75 ? 0 : offset < 175 ? 1 : 2
+    const scored = offset >= 136
+    const part = index * 4 + (phase === 2 ? 3 : scored ? 2 : phase)
+    if (section === part) return
+    section = part
+    const {models, scores, duration, rise} = decisions[index]
+    const winner = scores[2].indexOf(Math.min(...scores[2]))
+    const selected = 'ABC'[winner]
+    times.forEach((button, j) => button.setAttribute('aria-pressed', String(j === index)))
+    phases.forEach((button, j) => button.setAttribute('aria-pressed', String(j === phase)))
+    $('#plan-condition').textContent = phase === 2
+      ? 'Execute ' + selected + ' · First 50 ms of ' + duration + ' ms'
+      : models[phase][0] + ' g · Friction ' + models[phase][1] + ' · ' + duration + ' ms forecast'
+    panels.forEach((panel, j) => {
+      panel.classList.toggle('chosen', scored && j === winner)
+      panel.querySelector('b').textContent = decimal(scores[scored ? 2 : phase][j], 1)
+      overlays[j].className = phase === 2 && j !== winner ? 'unused' : scored && j === winner ? 'chosen' : ''
+      overlays[j].textContent = phase === 2 && j !== winner ? 'Not sent' : ''
+    })
+    $('#plan-label').textContent = (scored ? 'Final score' : 'Model cost') + ' × 10⁶'
+    $('#plan-note').textContent = phase === 2
+      ? 'The bottle rose ' + rise + ' mm. MPC now measures the new state and replans at ' + (index ? '2.15' : '2.10') + ' s.'
+      : scored ? (index ? 'B has the lowest combined score, even though A led under the current estimate.' : 'A has the lowest final score. MPC will send only its first 50 ms to the hands.')
+      : phase === 1 ? (index ? 'With a heavier bottle and less friction, B now scores better than A.' : 'With a heavier, more slippery bottle, plan C loses its grip.')
+      : index ? 'A new observation changes the estimates. These are three new plans. A leads in this model.' : 'All three plans lift the bottle with the current estimates. A has the lowest predicted cost.'
+  }
+  function follow() {
+    paint(Math.min(449, Math.floor(movie.currentTime * 25 + 1e-5)))
+    request = requestAnimationFrame(follow)
+  }
+  const loop = autoLoop($('.decision'), () => {
+    play.textContent = 'Pause'
+    movie.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+    follow()
+  }, () => {
+    movie.pause()
+    cancelAnimationFrame(request)
+    play.textContent = 'Play'
+  })
+  function seek(frame) {
+    loop.set(false)
+    movie.currentTime = (frame + .01) / 25
+    paint(frame)
+  }
+  play.onclick = loop.toggle
+  movie.onclick = loop.toggle
+  range.oninput = () => seek(Number(range.value))
+  times.forEach((button, i) => { button.onclick = () => seek(i * 225) })
+  phases.forEach((button, i) => {
+    button.onclick = () => seek(Math.floor(current / 225) * 225 + [60, 135, 205][i])
+  })
+  paint(0)
+}
+
+function humanoidReplays() {
+  const stage = $('#humanoid-clips')
+  const movies = all('#humanoid-clips video')
+  const buttons = all('.humanoid .grip-cases button')
+  const play = $('#humanoid-play')
+  const time = $('#humanoid-time')
+  const clock = $('#humanoid-clock')
+  let index = 0
+  let clip = movies[index]
+  let request
+  function paint() {
+    time.value = clip.currentTime
+    clock.textContent = clip.currentTime.toFixed(2) + ' s'
+  }
+  function follow() {
+    paint()
+    request = requestAnimationFrame(follow)
+  }
+  function pause() {
+    cancelAnimationFrame(request)
+    clip.pause()
+    play.textContent = 'Play'
+  }
+  function start() {
+    play.textContent = 'Pause'
+    clip.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+    follow()
+  }
+  const loop = autoLoop(stage, start, pause)
+  function select(i) {
+    pause()
+    index = (i + movies.length) % movies.length
+    movies.forEach((v, j) => {
+      v.hidden = j !== index
+      buttons[j].setAttribute('aria-pressed', String(j === index))
+    })
+    clip = movies[index]
+    if (clip.readyState) clip.currentTime = 0
+    time.max = clip.duration || 1
+    time.disabled = !clip.readyState
+    paint()
+    if (loop.running) start()
+    else if (!prefersStill) loop.set(true)
+  }
+  time.disabled = true
+  movies.forEach((v, i) => {
+    v.onloadedmetadata = () => {
+      if (v !== clip) return
+      time.max = v.duration
+      time.disabled = false
+    }
+    buttons[i].onclick = () => select(i)
+  })
+  play.onclick = loop.toggle
+  time.oninput = () => {
+    loop.set(false)
+    clip.currentTime = Number(time.value)
+    paint()
+  }
+  bindSwipe(stage, delta => select(index + delta))
+}
+
+function scenarios() {
+  const strip = $('#slides')
+  const clips = all('#slides video')
+  clips.forEach(showHandStates)
+  const index = () => Math.round(strip.scrollLeft / strip.clientWidth)
+  function go(step) {
+    const i = (index() + step + clips.length) % clips.length
+    strip.scrollTo({left: i * strip.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
+  }
+  $('#prior').onclick = () => go(-1)
+  $('#next').onclick = () => go(1)
+  strip.onkeydown = event => {
+    if (event.target !== strip || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    go(event.key === 'ArrowRight' ? 1 : -1)
+  }
+  strip.onscroll = () => {
+    const active = index()
+    $('#slide-number').textContent = (active + 1) + ' / ' + clips.length
+  }
+  clips.forEach(clip => loopVideo(clip, .51))
+}
+
+function loopVideo(clip, threshold = .2) {
+  clip.loop = true
+  const loop = autoLoop(clip, () => clip.play().catch(error => {
+    if (error.name !== 'AbortError') loop.set(false)
+  }), () => clip.pause(), threshold)
+  clip.onpause = () => { if (loop.running && clip.paused) loop.set(false) }
+  clip.onplay = () => { if (!loop.running) loop.set(true) }
+}
+
+// Each triple is one measured or sampled point, in hundredths of a millimeter.
+function unpackPoints(encoded) {
+  const bytes = atob(encoded)
+  const xyz = new Float32Array(bytes.length / 2)
+  for (let i = 0; i < xyz.length; i++) {
+    const value = bytes.charCodeAt(2 * i) | (bytes.charCodeAt(2 * i + 1) << 8)
+    xyz[i] = (value >= 32768 ? value - 65536 : value) / 100
+  }
+  return xyz
+}
+
+function drawCloud(ctx, model, observed, frame, kind, phase) {
+  const pose = frame.stages[phase]
+  const top = $('#cloud-view').getAttribute('aria-pressed') === 'true'
+  const cube = kind === 'cube'
+  const yaw = cube ? -.60 : 1.16
+  const pitch = top ? Math.PI / 2 : cube ? .59 : .87
+  const c = Math.cos(yaw), s = Math.sin(yaw)
+  const tilt = Math.sin(pitch), up = Math.cos(pitch)
+  const scale = cube ? 15 : kind === 'pen' ? 5 : 3.8
+  const cx = kind === 'spoon' ? 300 : 400
+  const cy = kind === 'spoon' ? 326 : 300
+  const screenX = (x, y) => cx + scale * (c * x + s * y)
+  const screenY = (x, y, z) => cy - scale * ((c * y - s * x) * tilt + up * z)
+  ctx.fillStyle = '#0c1924'
+  ctx.fillRect(0, 0, 800, 600)
+  function points(data, rotation, color, size) {
+    ctx.fillStyle = color
+    const [dx, dy, dz] = rotation ? pose.offset : [0, 0, 0]
+    for (let i = 0; i < data.length; i += 3) {
+      const a = data[i], b = data[i + 1], d = data[i + 2]
+      const r = rotation
+      const x = r ? r[0] * a + r[3] * b + r[6] * d : a
+      const y = r ? r[1] * a + r[4] * b + r[7] * d : b
+      const z = r ? r[2] * a + r[5] * b + r[8] * d : d
+      ctx.fillRect(screenX(x + dx, y + dy) - size / 2, screenY(x + dx, y + dy, z + dz) - size / 2, size, size)
+    }
+  }
+  if ($('#show-fit').checked) points(model, pose.rot, '#cc95ffba', cube ? 8 : 4.5)
+  if ($('#show-depth').checked) points(observed, null, '#67d1ff', cube ? 10 : 6)
+  if ($('#show-pads').checked) {
+    ctx.strokeStyle = '#bcf89e'
+    ctx.lineWidth = 4
+    ctx.fillStyle = '#122416b0'
+    for (const [x, y, z] of frame.pads) {
+      ctx.beginPath()
+      ctx.arc(screenX(x, y), screenY(x, y, z), 13, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+    }
+  }
+  ctx.fillStyle = '#d0e2ed'
+  ctx.font = '25px system-ui'
+  const length = scale * (cube ? 5 : 20)
+  ctx.fillRect(30, 557, length, 3)
+  ctx.fillText(cube ? '5 mm' : '20 mm', 42 + length, 567)
+  ctx.fillText(observed.length / 3 + ' points', 30, 48)
+}
+
+function prepareGraspReplay() {
+  const button = $('#load-grasp')
+  function ready() {
+    button.hidden = true
+    $('#grasp-arrows').hidden = $('#grasp-content').hidden = $('#grasp-caption').hidden = false
+    graspReplay()
+  }
+  function load() {
+    if (button.disabled) return
+    button.disabled = true
+    button.textContent = 'Loading pose replay…'
+    if (typeof graspTraces !== 'undefined') return ready()
+    const script = document.createElement('script')
+    script.src = button.dataset.script
+    script.onload = ready
+    script.onerror = () => {
+      button.disabled = false
+      button.textContent = 'Retry loading pose replay'
+      script.remove()
+    }
+    document.head.appendChild(script)
+  }
+  button.onclick = load
+  if (!saveBandwidth) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      load()
+    }, {rootMargin: '400px 0px'})
+    observer.observe($('#pen'))
+  }
+}
+
+function graspReplay() {
+  const stageButtons = all('.fit-stages button')
+  let phase = 2
+  const slides = $('#grasp-slides')
+  const sensors = $('#sensor-frames')
+  const range = $('#pen-frame')
+  const play = $('#pen-play')
+  const cameras = ['#rgb', '#depth'].map(id => $(id).getContext('2d'))
+  const examples = [
+    ['Picking up a marked pen', 29, 24, 'The fingers hide the middle of the pen. Depth locates the shaft, and the color gradient reveals its rotation.'],
+    ['Lifting a spoon by its handle', 52, 27, 'The fingers cover the handle. The visible bowl still tells the tracker how the spoon is tilted.'],
+    ['Pinching a small cube', 52, 22, 'The camera sees only part of the cube. The tracker uses these exposed faces to adjust the entire model.']
+  ]
+  const views = all('#grasp-slides > div').map((slide, j) => {
+    const [scene, cloud] = Array.from(slide.querySelectorAll('canvas'), canvas => canvas.getContext('2d'))
+    const {kind, model, frames} = graspTraces[j]
+    const [title, start, grip, note] = examples[j]
+    return {scene, cloud, image: slide.querySelector('img'), kind, model: unpackPoints(model),
+      frames, title, start, grip, note, tick: start}
+  })
+  let active = 0
+  let request
+  function render(view) {
+    const {scene, image, cloud, model, kind, frames, tick} = view
+    if (image.naturalWidth) {
+      scene.drawImage(image, tick % 10 * 400, Math.floor(tick / 10) * 300, 400, 300, 0, 0, 400, 300)
+    }
+    const frame = frames[tick]
+    frame.xyz ??= unpackPoints(frame.cloud)
+    drawCloud(cloud, model, frame.xyz, frame, kind, phase)
+  }
+  function paint(i) {
+    const view = views[active]
+    const {frames} = view
+    if (!i && !phase) phase = 2
+    view.tick = i
+    range.value = i
+    render(view)
+    const tile = active * frames.length + i
+    if (sensors.naturalWidth) cameras.forEach((ctx, side) => {
+      ctx.drawImage(sensors, tile % 10 * 192 + side * 96, Math.floor(tile / 10) * 96, 96, 96, 0, 0, 96, 96)
+    })
+    const {rise, held, gap, supported, prediction, thumb, other, xyz, stages} = frames[i]
+    const height = value => decimal(value, 2) + ' mm'
+    $('#pen-time').value = (i / 25).toFixed(2) + ' s'
+    const ceiling = Math.max(1, ...stages.flatMap(stage => stage.bins))
+    stageButtons.forEach((button, j) => {
+      const {err, bins} = stages[j]
+      button.disabled = !i && !j
+      button.setAttribute('aria-pressed', String(j === phase))
+      button.querySelector('b').textContent = !i && !j ? '—' : decimal(err, 3) + ' mm'
+      const ctx = button.querySelector('canvas').getContext('2d')
+      ctx.clearRect(0, 0, 480, 116)
+      if (!i && !j) return
+      ctx.fillStyle = ['#ffb66e', '#67d1ff', '#bcf89e'][j]
+      bins.forEach((v, k) => {
+        if (v == null) return
+        const h = Math.max(1, 110 * v / ceiling)
+        ctx.fillRect(10 * k, 114 - h, 8, h)
+      })
+    })
+    const previous = frames[Math.max(0, i - 1)]
+    const movement = i ? gap - previous.rise : 0
+    const source = !i ? 'The tracker starts with an approximate pose.' : supported && !movement
+      ? 'The hand prediction holds the estimated height steady between frames.' : supported
+      ? 'Between camera frames, the loaded fingers move the estimated height ' +
+        (movement < 0 ? 'down ' : 'up ') + height(Math.abs(movement)) + ' in 20 ms.'
+      : 'Without a supported grip between images, the tracker holds the last pose.'
+    const descriptions = [
+      'The model is still at the previous camera pose. Compare it with the ' + xyz.length / 3 + ' new blue points.',
+      held ? 'The wrist and finger readings predict a height of ' + height(prediction) + ' relative to the first frame.'
+        : 'There is no supported wrist prediction here. The tracker starts from the last available pose.',
+      'The camera fit adjusts the predicted height from ' + height(prediction) + ' to ' + height(rise) +
+        ' using ' + xyz.length / 3 + ' depth points.'
+    ]
+    $('#fit-explanation').textContent = descriptions[phase]
+    $('#touch').textContent = source + ' Thumb force ' + decimal(thumb, 2) + ' N, strongest opposing finger ' + decimal(other, 2) + ' N.'
+  }
+  stageButtons.forEach((button, j) => {
+    button.onclick = () => {
+      loop.set(false)
+      phase = j
+      $('#show-fit').checked = $('#show-depth').checked = true
+      paint(views[active].tick)
+    }
+  })
+  function stop() {
+    cancelAnimationFrame(request)
+    request = null
+    play.textContent = 'Play'
+  }
+  function select(index) {
+    stop()
+    phase = 2
+    active = index
+    slides.style.setProperty('--slide', -100 * index + '%')
+    Array.from(slides.children).forEach((slide, j) => slide.setAttribute('aria-hidden', String(j !== index)))
+    const view = views[index]
+    if (!view.image.hasAttribute('src')) view.image.src = view.image.dataset.src
+    $('#grasp-title').textContent = view.title
+    $('#grasp-number').textContent = (active + 1) + ' / ' + views.length
+    $('#grasp-note').textContent = view.note
+    range.max = view.frames.length - 1
+    paint(view.tick)
+    if (loop.running) startPlayback()
+  }
+  function move(step) {
+    select((active + step + views.length) % views.length)
+  }
+  $('#grasp-prev').onclick = () => move(-1)
+  $('#grasp-next').onclick = () => move(1)
+  bindSwipe(slides, move)
+  function startPlayback() {
+    phase = 2
+    paint(views[active].tick)
+    const last = views[active].frames.length - 1
+    const first = Number(range.value) === last ? 0 : Number(range.value)
+    const start = performance.now()
+    play.textContent = 'Pause'
+    function advance(t) {
+      const i = (first + Math.floor(Math.max(0, t - start) / 40)) % (last + 1)
+      if (i !== views[active].tick) paint(i)
+      request = requestAnimationFrame(advance)
+    }
+    advance(start)
+  }
+  const loop = autoLoop(slides, startPlayback, stop)
+  play.onclick = loop.toggle
+  range.oninput = () => { loop.set(false); paint(Number(range.value)) }
+  const stops = all('[data-pen]')
+  stops.forEach((button, j) => {
+    button.onclick = () => {
+      loop.set(false)
+      const {grip, start} = views[active]
+      paint([20, grip, start, 92][j])
+    }
+  })
+  all('.cloud-keys input').forEach(input => { input.onchange = () => views.forEach(render) })
+  $('#cloud-view').onclick = event => {
+    const button = event.currentTarget
+    const top = button.getAttribute('aria-pressed') !== 'true'
+    button.setAttribute('aria-pressed', String(top))
+    button.textContent = top ? 'Side view' : 'Top view'
+    views.forEach(render)
+  }
+  for (const view of views) {
+    view.image.onload = () => render(view)
+    render(view)
+  }
+  sensors.onload = () => paint(views[active].tick)
+  sensors.src = sensors.dataset.src
+  select(0)
+}
+
+function results() {
+  const buttons = all('[data-split]')
+  const panels = all('[data-group]')
+  buttons.forEach(button => {
+    button.onclick = () => {
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)))
+      panels.forEach(panel => { panel.hidden = panel.dataset.group !== button.dataset.split })
+    }
+  })
+  const movie = $('#contact-video')
+  const play = $('#contact-play')
+  const range = $('#contact-frame')
+  const loop = autoLoop($('.contact-test'), () => {
+    play.textContent = 'Pause'
+    movie.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+  }, () => {
+    movie.pause()
+    play.textContent = 'Play'
+  })
+  function seek(frame) {
+    loop.set(false)
+    range.value = frame
+    movie.currentTime = frame / 20
+  }
+  play.onclick = movie.onclick = loop.toggle
+  movie.ontimeupdate = () => { if (loop.running) range.value = Math.floor(movie.currentTime * 20) }
+  range.oninput = () => seek(Number(range.value))
+  $('#contact-peak').onclick = () => seek(124)
+}
+
+function distribution(chart, before, after, labels) {
+  const max = Math.ceil(Math.max(...before, ...after) / 5) * 5
+  const pitch = 310 / after.length
+  const x = i => 42 + (i + .5) * pitch
+  const y = p => 96 - 80 * p / max
+  const width = pitch * .31
+  const peak = after.indexOf(Math.max(...after))
+  chart.innerHTML = '<path d="M42 96H352M42 16H352" stroke="var(--line)"/>' +
+    '<text x="37" y="20" text-anchor="end">' + max.toFixed(0) + '%</text>' +
+    after.map((value, j) => {
+      const bar = (offset, p, color) => '<rect x="' + (x(j) + offset) + '" y="' + y(p) +
+        '" width="' + width + '" height="' + (96 - y(p)) + '" fill="' + color + '"/>'
+      return '<g><title>' + labels[j] + ' · ' + before[j].toFixed(2) + '% → ' + value.toFixed(2) +
+        '%</title>' + bar(-width - .6, before[j], '#799099') + bar(.6, value, 'var(--mint)') + '</g>'
+    }).join('') +
+    [0, 5, labels.length - 1].map((i, j) =>
+      '<text x="' + (j === 2 ? 359 : x(i)) + '" y="116" text-anchor="' +
+      (j === 2 ? 'end' : 'middle') + '">' + labels[i] + '</text>').join('')
+  chart.setAttribute('aria-label', 'Most likely value ' + labels[peak] + ', weight ' +
+    before[peak].toFixed(1) + '% to ' + after[peak].toFixed(1) + '%.')
+}
+
+function replay() {
+  const movie = $('#detail')
+  const range = $('#frame')
+  const play = $('#play')
+  const last = liftTrace.length - 1
+  const rows = all('.forecast b')
+  const friction = $('#probe-mu')
+  const massLabels = Array.from({length: 15}, (_, i) => Math.round(189 + i * 16.2) + ' g')
+  const frictionLabels = Array.from({length: 11}, (_, i) => (.805 + .069 * i).toFixed(3))
+  movie.defaultPlaybackRate = movie.playbackRate = 0.5
+  const fps = 40 // One encoded frame per control tick, shown at twice the simulated rate.
+  let current = -1
+  let seekTo = Number(range.value)
+  let request
+  const useVideoTime = typeof movie.requestVideoFrameCallback === 'function'
+
+  function predictions() {
+    const {forecast, measured, update} = liftTrace[current]
+    const values = [0, 3, 6].map(k => forecast[k + Number(friction.value)])
+    const low = Math.min(0, ...forecast, measured)
+    const span = Math.max(1, Math.max(0, ...forecast, measured) - low)
+    const pct = v => 2 + 96 * (v - low) / span
+    rows.forEach((row, j) => {
+      const v = j === 3 ? measured : values[j]
+      row.textContent = current ? decimal(Math.round(v * 100) / 100 || 0, 2) + ' mm' : '—'
+      const track = row.previousElementSibling
+      track.style.setProperty('--left', pct(Math.min(0, v)) + '%')
+      track.style.setProperty('--width', Math.abs(pct(v) - pct(0)) + '%')
+      track.style.setProperty('--measurement', pct(measured) + '%')
+    })
+    const errors = values.map(v => Math.abs(v - measured))
+    const nearest = errors.indexOf(Math.min(...errors))
+    const closestMass = [189, 270, 416][nearest]
+    $('#forecast-note').textContent = !current ? 'Waiting for the first measurement.' : !update
+      ? 'This step gives too little evidence to update the estimates.'
+      : 'The green line marks the measurement. At this friction, ' + closestMass +
+        ' g comes closest in vertical motion, within ' + Math.max(.01, Math.ceil(errors[nearest] * 100) / 100).toFixed(2) + ' mm.'
+  }
+  friction.onchange = () => { loop.set(false); predictions() }
+  function paint(tick) {
+    const i = Math.min(last, Math.max(0, tick))
+    if (current === i) return
+    current = i
+    range.value = i
+    const now = liftTrace[i], prev = liftTrace[Math.max(0, i - 1)]
+    $('#tick').value = (i / 20).toFixed(2) + ' s'
+    $('#mode-label').textContent = i < 35 || i >= 171 ? 'Approach' : i < 38 ? 'Engage' : 'Carry'
+    predictions()
+    distribution($('#mass-plot'), prev.mass, now.mass, massLabels)
+    distribution($('#mu-plot'), prev.friction, now.friction, frictionLabels)
+    function change(key, digits) {
+      const before = i ? decimal(prev[key], digits) + ' → ' : ''
+      return before + decimal(now[key], digits)
+    }
+    $('#mass').textContent = change('mean', 1) + ' g'
+    $('#friction').textContent = change('mu', 3)
+    const [grams, frictionValue] = liftModels[i]
+    $('#mpc-model').textContent = decimal(grams) + ' g · Friction ' + decimal(frictionValue, 2)
+    const diff = now.mass.map((p, j) => p - prev.mass[j])
+    const gain = diff.indexOf(Math.max(...diff))
+    $('#evidence').textContent = !i ? 'The starting distribution has a mean mass of 270 g.'
+      : !now.update ? 'No update. Both distributions stay the same.'
+      : diff[gain] < .005 ? 'The estimated mass distribution changes by less than 0.005 percentage points per value.'
+      : 'The largest gain goes to ' + massLabels[gain] + ' (' + decimal(prev.mass[gain], 2) +
+        '% → ' + decimal(now.mass[gain], 2) + '%). Mass standard deviation ' + change('sd', 1) + ' g.'
+  }
+  function label() {
+    const name = movie.paused ? current === last ? 'Replay' : 'Play' : 'Pause'
+    play.textContent = name
+    play.setAttribute('aria-label', name === 'Replay' ? 'Restart replay' : name + ' replay')
+  }
+  function stopCallbacks() {
+    if (request === undefined) return
+    if (useVideoTime) movie.cancelVideoFrameCallback(request)
+    else cancelAnimationFrame(request)
+    request = undefined
+  }
+  function nextFrame() {
+    if (movie.paused) return
+    if (useVideoTime) {
+      request = movie.requestVideoFrameCallback((_, frame) => {
+        paint(Math.round(frame.mediaTime * fps))
+        nextFrame()
+      })
+    } else {
+      request = requestAnimationFrame(() => {
+        paint(Math.floor(movie.currentTime * fps + 1e-5))
+        nextFrame()
+      })
+    }
+  }
+  function position() {
+    if (seekTo !== null && movie.readyState >= 1) {
+      movie.currentTime = (seekTo + 0.01) / fps
+      seekTo = null
+    }
+  }
+  function seek(tick) {
+    loop.set(false)
+    stopCallbacks()
+    paint(tick)
+    label()
+    seekTo = tick
+    if (movie.readyState >= 1) position()
+    else movie.preload = 'auto'
+  }
+  movie.onloadedmetadata = position
+  movie.onplay = () => { label(); stopCallbacks(); nextFrame() }
+  movie.onpause = () => { stopCallbacks(); label() }
+  movie.onended = () => { paint(last); label() }
+  movie.onerror = () => {
+    play.textContent = 'Video unavailable'
+    play.disabled = true
+  }
+  movie.loop = true
+  const player = movie.closest('.duo > div')
+  const loop = autoLoop(player, () => {
+    movie.play().catch(error => {
+      if (error.name !== 'AbortError') {
+        loop.set(false)
+        movie.controls = true
+      }
+    })
+  }, () => movie.pause())
+  play.onclick = loop.toggle
+  movie.onclick = () => { if (!movie.controls) loop.toggle() }
+  all('[data-step]').forEach(button => { button.onclick = () => seek(Number(button.dataset.step)) })
+  range.oninput = () => seek(Number(range.value))
+  all('[data-tick]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return
+      event.preventDefault()
+      seek(Number(link.dataset.tick))
+      player.scrollIntoView({block: 'center'})
+      play.focus({ preventScroll: true })
+    })
+  })
+  movie.controls = false
+  paint(seekTo)
+  position()
+}
+
+prepareMedia()
+liveLab()
+gallery()
+localOptimization()
+contactModes()
+planningSteps()
+planReplay()
+scenarios()
+humanoidReplays()
+prepareGraspReplay()
+results()
+replay()

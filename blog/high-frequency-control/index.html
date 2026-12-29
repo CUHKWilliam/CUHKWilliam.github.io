@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation — Weiliang Tang</title>
+  <meta name="description" content="How we used GPT to design and tune a shared online optimizer for bimanual tracking without training a policy per demonstration.">
+  <meta name="author" content="Weiliang Tang">
+  <meta name="theme-color" content="#07100e">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation">
+  <meta property="og:image" content="https://cuhkwilliam.github.io/blog/high-frequency-control/bottle-54.webp">
+  <link rel="stylesheet" href="article.css">
+  <script defer src="samples.js"></script>
+  <script defer src="control-ticks.js"></script>
+  <script defer src="trace.js"></script>
+  <script defer src="article.js"></script>
+</head>
+<body>
+<main>
+<article>
+  <div class="hero">
+    <video id="wall" class="backdrop" muted playsinline loop preload="none" poster="wall.webp" aria-hidden="true" tabindex="-1">
+      <source src="wall.mp4" type="video/mp4">
+      <source src="wall.webm" type="video/webm">
+    </video>
+    <header class="mast wrap">
+      <a class="home" href="../../index.html"><span aria-hidden="true">←</span> Weiliang Tang</a>
+      <nav aria-label="In this article"><a href="#method">Method</a><a href="#compare">Results</a><a href="#demos">Demos</a><a class="repo" href="https://github.com/CUHKWilliam/online-est-opt-dex" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></nav>
+    </header>
+    <div class="heading wrap">
+      <div class="tag">Robotics &nbsp; / &nbsp; Field notes &nbsp; / &nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
+      <h1>A GPT-Aided Heuristic Approach to <em>High-Frequency</em> Dexterous Manipulation</h1>
+      <p class="deck">We used GPT to build and tune one optimizer for both hands. Every 50 milliseconds, it decides how to correct the motion as contacts change.</p>
+      <p class="claim"><span><b>1</b> unified policy</span><span><b>0</b> policy training</span><span><b>0</b> RL</span></p>
+    </div>
+    <div class="hero-end wrap">
+      <button class="jump" id="open-gallery" data-gallery type="button">Browse all 592 motions <span aria-hidden="true">↗</span></button>
+      <button id="motion" class="motion" type="button" hidden>Play gallery</button>
+    </div>
+  </div>
+
+  <dialog id="gallery" aria-labelledby="gallery-name">
+    <div class="gallery-top">
+      <div>
+        <span class="tag">Streaming archive &nbsp; / &nbsp; 592 simulated rollouts</span>
+        <h3 id="gallery-name">592 motions that passed the tracking test</h3>
+      </div>
+      <div class="gallery-actions">
+        <span id="gallery-status" class="gallery-status" aria-live="polite">Ready to stream</span>
+        <button id="gallery-playall" class="action" type="button">Pause all</button>
+        <form method="dialog"><button class="action" aria-label="Close gallery">Close</button></form>
+      </div>
+    </div>
+    <div class="gallery-bar">
+      <div class="seg gallery-filters" role="group" aria-label="Filter by dataset">
+        <button type="button" data-ds="ALL" aria-pressed="true">All <span>592</span></button>
+        <button type="button" data-ds="HOT3D" aria-pressed="false">HOT3D <span>427</span></button>
+        <button type="button" data-ds="OakInk2" aria-pressed="false">OakInk2 <span>122</span></button>
+        <button type="button" data-ds="TACO" aria-pressed="false">TACO <span>27</span></button>
+        <button type="button" data-ds="ARCTIC" aria-pressed="false">ARCTIC <span>16</span></button>
+      </div>
+      <input id="gallery-search" type="search" placeholder="Search ID or object (e.g. 022, laptop, kettle)…" aria-label="Search motions by ID or name">
+    </div>
+    <div id="sample-focus" class="sample-focus" hidden>
+      <div class="focus-bar">
+        <div>
+          <strong id="focus-title"></strong>
+          <small id="focus-meta"></small>
+        </div>
+        <div class="focus-nav">
+          <button id="focus-prev" class="action" type="button">← Prev</button>
+          <button id="focus-next" class="action" type="button">Next →</button>
+          <button id="focus-close" class="action" type="button">Back to grid</button>
+        </div>
+      </div>
+      <video id="focus-video" muted controls loop playsinline preload="auto"></video>
+    </div>
+    <div id="sample-grid" class="sample-grid" aria-label="Streaming grid of 592 motion videos"></div>
+    <p class="gallery-foot">MuJoCo rollouts from the development set. Select a preview to watch the full motion at 2× speed.</p>
+  </dialog>
+
+  <section id="results" aria-label="Our simulation results" class="wrap">
+    <div class="numbers">
+      <div><strong>41.1<span>%</span></strong><span>Validation success rate</span><small>1,804 / 4,392 trials · 366 sequences</small></div>
+      <div><strong>43.2<span>%</span></strong><span>Development success rate</span><small>7,594 / 17,580 trials · 1,465 sequences</small></div>
+      <div><strong>7<span>h</span> 59<span>m</span></strong><span>Time to first report</span><small>62 messages to GPT · Simulations included</small></div>
+    </div>
+    <p>Each sequence runs in four setups with three search seeds per setup. We use the <a href="#compare">CHORD tracking thresholds</a> of 15 cm and 40°.</p>
+  </section>
+  <div class="prose">
+    <p>Reinforcement learning methods such as <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD</a> and <a href="https://arxiv.org/html/2505.24853v1#A2.SS1">DexMachina</a> train a separate tracking policy for each bimanual demonstration, with CHORD reporting about two hours of training per sequence on a single L40S GPU.</p>
+    <p><strong>Can GPT design a single online optimizer that tracks diverse dexterous manipulation trajectories without any policy training?</strong></p>
+    <p>We used GPT to design the contact states and transition rules, write the optimizer and refine its costs against simulation failures. We then froze the code and parameters. The same controller runs locally on each new demonstration without calling GPT.</p>
+    <h2 id="method">What does the optimizer have to solve?</h2>
+    <p>The goal is to make an object follow the position and orientation shown in a demonstration. We can command the two hands. We cannot command the object directly. Its motion depends on how the fingers make contact, push and release.</p>
+    <p><strong>Before the run</strong>, we give the optimizer a reference trajectory for both hands and the objects, including future targets. We also supply the hand model and the objects’ collision meshes.</p>
+    <p><strong>Every 50 ms</strong>, the simulator reports the hands’ joint positions and velocities, fingertip pressures, and each object’s pose and velocity. The optimizer uses these measurements to decide how to change the reference hand motion.</p>
+    <p><strong>The output</strong> is the next 50 ms of motor targets for both hands. Each hand has six wrist coordinates and 22 finger joints. For each coordinate, the command is the reference target plus a bounded correction.</p>
+    <div class="equation" aria-label="Command equals reference command plus the correction chosen online"><span>u<sub>t</sub></span> = <span>u<sub>ref,t</sub></span> + <em>Δu<sub>t</sub></em></div>
+    <h2>How the optimizer finds a correction</h2>
+    <p>Every 50 ms, the optimizer gets a new observation and plans the next movement. GPT wrote two cost functions for different decisions. The first helps each hand find a small correction near the object. The second scores what happens when we try a plan for both hands in simulation.</p>
+    <p>Start with the first decision. Moving the wrist brings several fingertips closer at once, but it can also push a finger that already touches the object too hard. We want each finger to move by the right amount while keeping the correction small.</p>
+    <p>For one solve, we hold the nearest surface points and normals fixed. The hand Jacobian predicts how a small wrist and finger movement changes each gap. Squaring the errors in those predictions and adding a penalty for motion gives a convex quadratic. We can solve it directly within the joint correction limits.</p>
+    <h3 class="example"><span>Example 1</span> A new contact problem every 50 ms</h3>
+    <p>Watch the right hand. Green marks the parts of the hand included in this solve. Compare the two costs at each instant. The next observation changes the gaps and sometimes the fingers involved, so the cost can rise again on the next step.</p>
+  </div>
+  <figure class="correction wide">
+    <div class="fig-head">
+      <div><span class="tag">01 &nbsp; / &nbsp; Local optimization</span><h3>How much does each correction help?</h3></div>
+      <div class="grip-cases" role="group" aria-label="Choose a motion">
+        <button class="action" aria-pressed="true">Bottle</button>
+        <button class="action" aria-pressed="false">Teapot</button>
+        <button class="action" aria-pressed="false">Microwave</button>
+      </div>
+    </div>
+    <div class="duo descent">
+      <div>
+        <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
+          <video muted playsinline loop preload="none" width="720" height="576" data-poster="bottle-ticks.webp" aria-label="Lift and turn the bottle"><source src="bottle-ticks.mp4" type="video/mp4"><source src="bottle-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="teapot-ticks.webp" aria-label="Lift a teapot by its handle"><source src="teapot-ticks.mp4" type="video/mp4"><source src="teapot-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="microwave-ticks.webp" aria-label="Pull the microwave door open"><source src="microwave-ticks.mp4" type="video/mp4"><source src="microwave-ticks.webm" type="video/webm"></video>
+        </div>
+        <input id="step-frame" type="range" min="0" value="0" aria-label="Inspect a control step">
+        <div class="tick-controls">
+          <button class="action" id="step-back" aria-label="Previous control step">←</button>
+          <button class="action" id="step-play">Play</button>
+          <button class="action" id="step-next" aria-label="Next control step">→</button>
+          <time id="step-time"></time>
+        </div>
+      </div>
+      <div>
+        <div class="cost-pair"><span>Before solve<b id="local-before"></b></span><span>After solve<b id="local-cost"></b></span></div>
+        <svg id="cost-curve" viewBox="0 0 360 144" role="img" aria-label="Local cost before and after each solve"></svg>
+        <div class="metrics tick-metrics">
+          <div><span>Gap error penalty</span><b id="gap-cost"></b></div>
+          <div><span>Motion penalty</span><b id="motion-cost"></b></div>
+          <div><span>Points in this solve</span><b id="row-count"></b></div>
+        </div>
+      </div>
+    </div>
+    <figcaption>0.3× speed · At each step, orange shows the cost of keeping the previous correction. Green shows the cost after the local solve. The video shows the motion that resulted from the full controller’s choice. Pause or step through one decision at a time.</figcaption>
+    <details class="method" id="cost-method">
+      <summary>How GPT designed the local cost · Live breakdown</summary>
+      <p>Compare how far each finger should move toward the surface with how far the hand Jacobian predicts it will move. Negative changes close the gap. The table follows the current control step. Distances are in millimeters.</p>
+      <div class="tick-table" id="contact-terms"></div>
+      <p><strong>Local cost = Σ wᵢ (predicted changeᵢ − requested changeᵢ)² + 9‖z‖².</strong> Before solving, both the predicted change and the correction <i>z</i> are zero. After solving, the last column sums to the gap penalty. Add the motion penalty to obtain the total.</p>
+      <p><button class="action" id="inspect-bottle">Inspect bottle at 1.75 s</button> The requested thumb movement is 6.621 mm toward the surface. The solver predicts 6.307 mm. The remaining error contributes 1.6 × 0.314² ≈ 0.16. With both fingers included, the gap penalty falls from 233.97 to 1.35. The motion costs 15.96, bringing the total to 17.31.</p>
+      <p><strong>Which contacts count?</strong> For each digit we use its nearest point on the assigned object. Thumb and index enter within 22 mm, the other fingers within 17 mm. The palm only enters if it penetrates the surface. Weights are 1.6 for the thumb, 1 for index and middle, and 0.62 for ring, little finger and palm.</p>
+      <p><strong>How much should each gap change?</strong> To preload the simulated grasp, the target signed gap is −3.8 × 0.98 = −3.724 mm for fingers and zero for the palm. Within 5 mm of contact, a pad load <i>F</i> above 3 N scales the target by max(0.18, 3/<i>F</i>) to ease pressure. We clip target minus current gap to [−16, +6] mm, then multiply by 0.8.</p>
+      <p><strong>How much motion is too much?</strong> The 28 entries of <i>z</i> measure changes in units of 6 mm for wrist translation, 0.03 rad for wrist rotation and 0.092 rad for finger joints. A 3 mm regularizer gives the coefficient 9. Each entry is bounded by ±1.7, and the accumulated correction by ±90 mm or ±0.35 rad per coordinate.</p>
+    </details>
+  </figure>
+  <div class="prose">
+    <h2>Why we use a finite-state machine</h2>
+    <p>The local optimizer can tell us how to close the fingers. It cannot tell us <em>when</em> to close them. Its solution assumes a fixed contact geometry. Planning when to make, maintain or break contact makes the full problem nonconvex.</p>
+    <p>One fixed wrist gain cannot serve the whole grasp. Before contact, the wrist needs to bring the hand to the object. Once the grasp holds, the wrist can bring the object back to its reference path. In our controller, these two corrections use the same position error with opposite signs.</p>
+    <p>We used GPT (Astra) to design a <strong>finite-state machine (FSM)</strong> that switches between these behaviors. Every 50 ms, it checks each hand’s finger gaps, contact normals and the reference motion to decide which corrections to propose.</p>
+    <p><strong>Approach</strong> skips the contact solve so the fingers stay free to reach around the object. <strong>Engage</strong> turns on the solve to close the gaps and uses a positive wrist gain. <strong>Carry</strong> keeps the same local objective and reverses the gain. The tracking cost and its weights stay fixed across states.</p>
+    <h3 class="example"><span>Example 2</span> When does the hand switch to Carry?</h3>
+    <p>With the brush, the fingers need two steps in Engage before they can carry it. On the bowl, they already pinch the rim and skip Engage. As the eraser reaches the tray, the optimizer briefly assigns the hand to the stationary tray. It switches the contact solve off for five steps, then back on when it tracks the eraser again.</p>
+  </div>
+  <figure class="modes wide">
+    <div class="fig-head">
+      <div><span class="tag">02 &nbsp; / &nbsp; Contact FSM</span><h3 id="mode-path"></h3></div>
+      <div class="grip-cases fsm-cases" role="group" aria-label="Choose a motion">
+        <button class="action" aria-pressed="true">Brush</button>
+        <button class="action" aria-pressed="false">Bowl</button>
+        <button class="action" aria-pressed="false">Eraser</button>
+      </div>
+    </div>
+    <div class="duo">
+      <div>
+        <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
+          <video muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-brush-ticks.webp" aria-label="Close the fingers around a brush"><source src="fsm-brush-ticks.mp4" type="video/mp4"><source src="fsm-brush-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-bowl-ticks.webp" aria-label="Pinch the rim of a bowl"><source src="fsm-bowl-ticks.mp4" type="video/mp4"><source src="fsm-bowl-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-eraser-ticks.webp" aria-label="Move an eraser onto a tray"><source src="fsm-eraser-ticks.mp4" type="video/mp4"><source src="fsm-eraser-ticks.webm" type="video/webm"></video>
+        </div>
+        <input id="fsm-frame" type="range" min="0" value="0" aria-label="Inspect a control step">
+        <div class="tick-controls">
+          <button class="action" id="fsm-back" aria-label="Previous control step">←</button>
+          <button class="action" id="fsm-play">Play</button>
+          <button class="action" id="fsm-next" aria-label="Next control step">→</button>
+          <time id="fsm-time"></time>
+        </div>
+        <div class="mode-jumps" aria-label="Inspect the first step in each state">
+          <button class="action" data-mode="0">Approach</button>
+          <button class="action" data-mode="1">Engage</button>
+          <button class="action" data-mode="2">Carry</button>
+        </div>
+      </div>
+      <div>
+        <div class="mode-status"><span>Right hand</span><strong id="mode-name"></strong></div>
+        <div class="metrics tick-metrics">
+          <div><span>Object assigned to hand</span><b id="mode-target"></b></div>
+          <div><span>Fingers within 1.2 mm</span><b id="mode-count"></b></div>
+          <div><span>Widest normal angle</span><b id="mode-angle"></b></div>
+          <div><span>Object position error</span><b id="mode-error"></b></div>
+          <div><span>Motion requested soon</span><b id="mode-soon"></b></div>
+        </div>
+        <div class="tag">Proposal parameters</div>
+        <div id="mode-params" class="metrics tick-metrics"></div>
+      </div>
+    </div>
+    <figcaption>0.1× speed · Green fingers are within 1.2 mm of the assigned object. Highlighted rows show the previous and new values at each switch. Select a state to pause at its first step. Dimmed states do not occur in this clip. ¹ Position feedback candidate. ² Pose feedback candidate.</figcaption>
+    <details class="method" id="fsm-method">
+      <summary>GPT’s transition rules and candidate parameters</summary>
+      <p><strong>When to switch.</strong> The controller checks whether the reference calls for object motion now or in the next seven steps. If it does, nearby contact can trigger Engage. To enter Carry, two or more fingers must be within 1.2 mm, their normals must span more than 84.26°, and position error must be below 50 mm. Once in Carry, the angle test relaxes so a rolling grasp can continue.</p>
+      <p><strong>Approach.</strong> Each contact candidate keeps 93% of the previous correction. Once the solve is active, the first candidate adds the local solution to the previous correction. The second also applies wrist feedback to the observed position minus reference position, clipped to ±17 mm per axis before applying the gain.</p>
+      <p><strong>Pose candidate.</strong> A third candidate also accounts for object rotation. Its pose gain is 0.65 × 0.85 in Engage and 0.65 × 0.48 in Carry. In Engage it moves from reference toward observation. In Carry it moves from observation toward reference. The rotation vector is capped at 0.105 rad and the wrist adjustment at ±19 mm and ±0.115 rad per axis.</p>
+      <p>For this candidate the wrist combines the previous correction, the pose adjustment and the local solution using the three multipliers shown above. The fingers keep the full previous correction and use the same local multiplier as the wrist. The fourth candidate blends 60% of the pose candidate with 40% of the second candidate. These are inputs to the search. MPC decides which plan to execute.</p>
+    </details>
+  </figure>
+  <div class="prose">
+    <h2>How model predictive control chooses a plan</h2>
+    <p>The local solver proposes a correction for each hand. Will the object actually follow the demonstration if we apply those corrections together? A movement that helps one hand can tilt the object out of the other hand’s grasp.</p>
+    <p>Model predictive control (MPC) tests candidate plans for both hands in MuJoCo, usually looking 300 ms ahead and further near a lift. We start with our current estimates of mass and friction, then test the three leading plans under four more combinations. This helps us avoid plans that work only if our estimates are exactly right.</p>
+    <p>We score each plan on object tracking, grip support and smoothness. We execute the first 50 ms of the lowest-cost plan, measure the result and plan again.</p>
+    <h3 class="example" id="replay"><span>Example 3</span> Twelve decisions in 0.6 seconds</h3>
+    <p>Watch step 8 as the hand opens the mixer. Plan A looks best under the current estimates. Once MPC checks the other four models, C has the lowest combined cost. The hands execute 50 ms of C. On step 9, B and C tie for the lowest cost and MPC selects B.</p>
+  </div>
+  <figure class="wide planning">
+    <div class="fig-head">
+      <div><span class="tag">03 &nbsp; / &nbsp; Model predictive control</span><h3 id="mpc-task"></h3></div>
+      <div class="grip-cases mpc-cases" role="group" aria-label="Choose a motion">
+        <button class="action" aria-pressed="true">Mixer</button>
+        <button class="action" aria-pressed="false">Roller</button>
+        <button class="action" aria-pressed="false">Coffee pot</button>
+      </div>
+    </div>
+    <div class="duo">
+      <div>
+        <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
+          <video muted playsinline loop preload="none" width="600" height="480" data-poster="loop-mixer-ticks.webp" aria-label="Open the hinged top of a mixer"><source src="loop-mixer-ticks.mp4" type="video/mp4"><source src="loop-mixer-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-roller-ticks.webp" aria-label="Raise a roller"><source src="loop-roller-ticks.mp4" type="video/mp4"><source src="loop-roller-ticks.webm" type="video/webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-turn-ticks.webp" aria-label="Rotate an object between two hands"><source src="loop-turn-ticks.mp4" type="video/mp4"><source src="loop-turn-ticks.webm" type="video/webm"></video>
+        </div>
+        <input id="mpc-frame" type="range" min="0" max="11" value="0" aria-label="Inspect a planning step">
+        <div class="tick-controls">
+          <button class="action" id="mpc-back" aria-label="Previous planning step">←</button>
+          <button class="action" id="mpc-play">Play</button>
+          <button class="action" id="mpc-next" aria-label="Next planning step">→</button>
+          <time id="mpc-time"></time>
+        </div>
+      </div>
+      <div>
+        <div class="mode-status"><span id="mpc-look"></span><strong id="mpc-choice"></strong></div>
+        <div class="finalists">
+          <div><span>Plan</span><span>One model</span><span>Five models</span></div>
+          <div><b>A</b><span></span><b></b></div>
+          <div><b>B</b><span></span><b></b></div>
+          <div><b>C</b><span></span><b></b></div>
+        </div>
+        <div class="metrics tick-metrics">
+          <div><span>Control step</span><b id="mpc-index"></b></div>
+          <div><span>Right wrist target change</span><b id="mpc-wrist"></b></div>
+          <div><span id="mpc-effect"></span><b id="mpc-motion"></b></div>
+        </div>
+        <div class="tag">Selected plan every 50 ms</div>
+        <div id="mpc-sequence" role="group" aria-label="Select any of the twelve decisions"></div>
+      </div>
+    </div>
+    <figcaption>0.15× speed · At each step, MPC ranks 24 candidates under the current estimates and labels the top three A, B and C. It tests them across five models and picks the lowest combined cost. Select a letter to inspect a step. Both columns show cost × 10⁶, rounded for display.</figcaption>
+    <details id="forecast-detail" class="method">
+      <summary>Compare the three bottle forecasts at 2.05 and 2.10 s</summary>
+      <div class="decision">
+        <div class="fig-head">
+          <h3>Three forecasts, one command</h3>
+          <div class="decision-times" role="group" aria-label="Choose a planning step">
+            <button class="action">2.05 s</button><button class="action">2.10 s</button>
+          </div>
+        </div>
+        <div class="plan-phases" role="group" aria-label="Inspect a stage">
+          <button>1. Predict</button><button>2. Test grip</button><button>3. Execute</button>
+        </div>
+        <p id="plan-condition"></p>
+        <div class="plan-movie">
+          <video id="plan-video" muted playsinline loop preload="none" width="1200" height="400" data-poster="mpc-rollout.webp" aria-label="Three bottle lift predictions followed by the selected command and a new decision"><source src="mpc-rollout.mp4" type="video/mp4"><source src="mpc-rollout.webm" type="video/webm"></video>
+          <div class="plan-overlay"><span></span><span></span><span></span></div>
+        </div>
+        <div class="plan-costs">
+          <div><span>Plan A</span><b></b></div>
+          <div><span>Plan B</span><b></b></div>
+          <div><span>Plan C</span><b></b></div>
+        </div>
+        <div class="plan-scale"><span id="plan-label"></span><span>Lower is better</span></div>
+        <p id="plan-note"></p>
+        <div class="tick-controls">
+          <button id="plan-play" class="action">Play</button>
+          <input id="plan-frame" type="range" min="0" max="449" value="0" aria-label="Inspect forecasts and executed commands">
+        </div>
+        <p class="forecast-key">Two of the five models are shown. At 2.05 s, plan C lifts the bottle under the current estimates but loses its grip with more mass and less friction.</p>
+      </div>
+    </details>
+  </figure>
+  <div class="prose">
+    <details class="method" id="plan-method">
+      <summary>How GPT designed the rollout cost · All 12 terms</summary>
+      <p>A hand can close every gap and still let the object slip. The cost GPT wrote for MPC checks the predicted object trajectory, grip support and motion of both hands. At 2.05 s in the bottle replay, the planner looked 12 steps (600 ms) ahead and selected plan A. The table shows each term’s contribution after weighting, averaging across hands and adjusting for risk across physics models.</p>
+      <div id="plan-terms" class="tick-table">
+        <div><span>Term</span><span>Contribution × 10⁶</span></div>
+        <div><span>Object position</span><b>117.388</b></div>
+        <div><span>Object orientation</span><b>279.580</b></div>
+        <div><span>Hinge angle</span><b>0.000</b></div>
+        <div><span>Height shortfall</span><b>40.006</b></div>
+        <div><span>Pose drift</span><b>32.455</b></div>
+        <div><span>Abrupt corrections</span><b>5.791</b></div>
+        <div><span>Grip pressure</span><b>15.392</b></div>
+        <div><span>Tracking guard</span><b>417.394</b></div>
+        <div><span>Correction size</span><b>5.743</b></div>
+        <div><span>Wrist position</span><b>26.272</b></div>
+        <div><span>Correction change</span><b>0.342</b></div>
+        <div><span>Motion smoothness</span><b>4.065</b></div>
+        <div><span>Total</span><b>944.428</b></div>
+      </div>
+      <p><strong>Tracking.</strong> We use squared position error in meters and 0.05 × (1 − (q·qᵣ)²) for orientation, where the two unit quaternions describe the predicted and reference rotations. A hinge adds 0.01625 times squared angle error. A height penalty with weight 2.5 applies as the reference rises and the object trails by more than 4 mm. A guard with coefficient 0.00275 penalizes both average and peak excursions toward the tracking limits.</p>
+      <p><strong>Grip.</strong> A weight of 0.55 on changes in pose error penalizes drift. A pressure weight of 2.3 penalizes inadequate support during a lift and excessive squeeze. This term uses predicted forces and surface normals from both hands.</p>
+      <p><strong>Motion.</strong> We penalize abrupt changes in the correction (0.55), wrist displacement from the reference (0.0471), normalized correction size and change (0.00001 each), and rapid changes in joint motion and commands (0.85). The full score averages both hands. The three leading plans are checked across five physics models, combining 75% of the mean score with 25% of the mean of the worst two.</p>
+    </details>
+    <h2 id="estimation">Why we need estimation</h2>
+    <p>Our controller needs to know where the object is and how it will move when the fingers apply force. The sensors give us only part of that information.</p>
+    <p>The <strong>local optimizer</strong> needs the object’s pose to calculate the gap between each finger and the surface. A few millimeters of pose error can make a finger appear to be touching when it is still in the air. The <strong>FSM</strong> uses those same gaps to decide when to switch from closing the grasp to carrying the object.</p>
+    <p><strong>MPC</strong> starts from that pose and also needs mass, inertia and friction to predict what happens next. In the <a href="#forecast-detail" id="open-forecast">bottle forecasts</a>, the same commands in plan C lifted the bottle under one set of estimates and dropped it under another.</p>
+    <p>We estimate what each setup leaves unobserved. In the bimanual evaluation, the simulator reports the object’s pose but hides its physical properties. In the humanoid experiment, we have to recover the pose itself from contact and head-camera RGB-D images. We designed both estimators with GPT.</p>
+
+    <h3 class="example"><span>Example 4</span> Lifting a bottle with unknown mass and friction</h3>
+    <p>MPC used five models to choose a command. To learn from the command we actually sent, the estimator runs it through nine combinations of mass and friction. Each predicts the next 50 ms of motion. We interpolate between those predictions to score 15 possible masses across 11 friction levels.</p>
+    <p>Look at the 50 ms ending at 2.05 s. The lightest model predicts 4.86 mm of upward motion, more than twice the measured 2.22 mm. The 270 g model comes much closer at 2.63 mm. The estimator gives it more weight. The estimated mean is 282.3 g. After rounding the mass scale, MPC uses 283.5 g. The next command lifts the bottle 9.60 mm. At 2.10 s, MPC updates its model to 278.1 g and compares new plans.</p>
+    <details class="method" id="estimator-method">
+      <summary>Full algorithm · Mass and friction estimation designed with GPT</summary>
+      <p><strong>1. Initialize the estimates.</strong> Keep a distribution over mass for each freely moving object and one distribution over grip friction shared by the hands. In this replay, the nominal values are 270 g and a friction coefficient of 1.15. The mass scale ranges from 0.70 to 1.54 in steps of 0.06. The nominal scale of 1 gets 20% of the weight. Split 50% equally below it and 30% equally above. Friction scales run from 0.70 to 1.30 in steps of 0.06 with equal weights.</p>
+      <p><strong>2. Predict the same command nine ways.</strong> Start from the measured state. Cross the low, nominal and high mass scales with the three corresponding friction levels. Scale inertia with mass and keep the geometry fixed. Save each predicted pose and velocity at the end of the command.</p>
+      <p><strong>3. Compare with the next observation.</strong> Subtract the measured position, orientation quaternion, linear velocity and angular velocity from each prediction. Align quaternion signs first. Divide the four groups of differences by 2.5 mm, 0.020, 0.072 m/s and 0.75 rad/s respectively. For an articulated object with one hinge, include angle and speed differences scaled by 0.045 rad and 0.85 rad/s.</p>
+      <p><strong>4. Estimate the errors between simulations.</strong> Interpolate the signed differences along both axes to get 15 × 11 combinations from nine rollouts. For each vector of differences <i>r</i>, compute the loss <i>L</i> = log(1 + ‖<i>r</i>‖² / 3). Discard an update if a prediction is nonfinite or its timestamp is wrong.</p>
+      <p><strong>5. Decide how much to trust this step.</strong> Let <i>D</i> be the largest loss minus the smallest. Multiply each loss above the minimum by min(1, <i>D</i> / 0.15) / (1 + min <i>L</i>). This reduces the effect of nearly identical predictions and of observations that no model explains well. Skip an object if the resulting spread is at most 0.025. Otherwise cap each adjusted loss at 2 and turn it into a likelihood with exp(−<i>s</i> × adjusted loss). Use <i>s</i> = 0.83 with fingertip pressure and 0.1505 without it.</p>
+      <p><strong>6. Update both distributions.</strong> For each mass, average the likelihoods over the previous friction distribution. Multiply its old weight by that average and normalize across masses. For friction, average over each object’s previous mass distribution, then multiply the evidence across objects. Apply the same update to the shared friction weights. Leave a distribution unchanged if its evidence varies by at most 0.0001. Otherwise mix 1.5% of the initial distribution back in to allow recovery.</p>
+      <p><strong>7. Recheck the next plan.</strong> Round the mean mass scale and friction coefficient to two decimal places for the nominal model. For one object, pair low and high mass with low and high friction at 1.2 standard deviations from the means. Use minimum standard deviations of 0.072 and 0.051 in scale units, clip to the search ranges and round the mass scale and friction coefficient to two decimals. Recheck the three leading plans in these four models. Across all five models, score each plan with 75% of its mean cost and 25% of the mean of its two worst costs. Execute the first 50 ms of the lowest-scoring plan.</p>
+    </details>
+  </div>
+  <figure class="analysis wide" id="lift">
+    <div class="fig-head"><div><span class="tag">04 &nbsp; / &nbsp; Bottle lift</span><h3>One command, nine predictions, one measurement</h3></div></div>
+    <div class="duo">
+      <div>
+        <div class="crop"><video id="detail" muted playsinline preload="none" data-poster="bottle-54.webp" aria-label="Recorded bottle pickup"><source src="bottle.mp4" type="video/mp4"><source src="bottle.webm" type="video/webm"></video><span class="stamp" id="mode-label">Carry</span></div>
+        <div class="transport"><button id="play" type="button">Play</button><output id="tick" for="frame">2.05 s</output></div>
+        <input id="frame" aria-label="Bottle replay time" type="range" min="0" max="197" value="41">
+        <div class="stops"><button data-step="24">Before</button><button data-step="41">2.05 s</button><button data-step="42">2.10 s</button><button data-step="54">Turn</button><button data-step="197">End</button></div>
+      </div>
+      <div>
+        <div class="readout-title">1. Compare the predicted and measured motion</div>
+        <div class="probe-control"><label for="probe-mu">Grip friction</label><select id="probe-mu"><option value="0">0.805</option><option value="1" selected>1.150</option><option value="2">1.495</option></select></div>
+        <div class="metrics forecast">
+          <div><span>189 g</span><i></i><b></b></div>
+          <div><span>270 g</span><i></i><b></b></div>
+          <div><span>416 g</span><i></i><b></b></div>
+          <div class="mint"><span>Actual</span><i></i><b></b></div>
+        </div>
+        <p id="forecast-note"></p>
+      </div>
+    </div>
+    <div class="belief-heading"><div class="readout-title">2. Give more weight to models that fit the motion</div><div class="prob-key"><span>Before</span><span>After</span></div></div>
+    <div class="duo belief-plots">
+      <div><span>Estimated mass</span><b id="mass"></b><svg viewBox="0 0 360 125" id="mass-plot" role="img" aria-label="Mass probabilities before and after this measurement"></svg></div>
+      <div><span>Grip friction</span><b id="friction"></b><svg viewBox="0 0 360 125" id="mu-plot" role="img" aria-label="Friction probabilities before and after this measurement"></svg></div>
+    </div>
+    <p id="evidence"></p>
+    <div class="belief-heading"><div class="readout-title">3. Model for the next MPC decision</div><b class="mint" id="mpc-model"></b></div>
+    <figcaption>Each bar in the first chart shows vertical travel over 50 ms. Change the friction setting to inspect the other predictions for the same command. The estimator always uses all nine, comparing pose and velocity. The lower charts show how the probabilities change across 15 masses and 11 friction levels. MPC rounds the mean mass scale and friction coefficient to two decimal places before simulating the next plans.</figcaption>
+  </figure>
+  <div class="prose">
+    <h3 class="example"><span>Example 5</span> Grasping without access to the object’s true pose</h3>
+    <p>In this separate PhysX experiment, the tracker gets an approximate starting pose and a known shape model, such as the dimensions of a cube or the profile of a pen. It estimates the object’s pose from sensor readings. The simulator keeps the true pose for evaluation.</p>
+    <p>While opposing fingers hold the object, the tracker uses fingertip forces and joint readings to predict its pose every 20 ms. Every 40 ms, a new head-camera RGB-D frame lets it correct that prediction by fitting the model to the visible surface.</p>
+    <p>At 1.16 s, the camera sees 390 points on the pen. If we keep the previous pose, those points miss the model surface by 1.10 mm on average. Moving the model with the hand brings the gap down to 0.032 mm. Fitting it to the new depth points reduces the gap to 0.006 mm. Try the same three steps on the spoon and cube.</p>
+    <details class="method" id="pose-method">
+      <summary>Full algorithm · Contact and RGB-D pose tracking designed with GPT</summary>
+      <p><strong>1. Check the grasp every 20 ms.</strong> Read the joint encoders and compute the wrist and fingertip positions. Require at least 0.1 N on the thumb and on one other finger. When the grasp first meets this condition, save the estimated object pose relative to the wrist. Clear that relation on release or loss of support.</p>
+      <p><strong>2. Predict the pose.</strong> While the grasp holds, apply the current wrist transform to the saved relative pose. For a shaft, also measure how the finger pads moved relative to the wrist. Average the thumb displacement with the mean displacement of the opposing pads that stayed loaded. Add this midpoint shift to the predicted position so that symmetric squeezing cancels out. Without a supported grasp, start from the last pose.</p>
+      <p><strong>3. Read the head camera every 40 ms.</strong> Project the last estimate into the calibrated image and take a 96 × 96 crop. Keep object-colored pixels with valid depth. For each, multiply the unit camera ray by its measured range and transform the point into the robot’s workspace. At least six points are required for a fit.</p>
+      <p><strong>4. Fit the visible surface.</strong> Starting at the prediction, match each point to a face of the convex shape model. Solve a damped least-squares problem for a small translation and rotation that reduce the distances along the face normals. Recompute the matches after each correction. This is point-to-plane ICP.</p>
+      <p><strong>5. Check the fit.</strong> Estimate the width of one pixel at the object as range divided by focal length in pixels. Downweight points farther from the surface than that width in inverse proportion to their distance. Stop early when the mean absolute distance falls below half a pixel width. After five corrections, accept a fit within two pixel widths.</p>
+      <p><strong>6. Resolve rotation around a shaft.</strong> Depth cannot tell which side of a round shaft faces the camera. Freeze that rotation during the depth fit. On a marked shaft, two calibrated color channels encode coordinates around the circumference. Center the color and depth correspondences and recover the angle from their summed cross and dot products. Require at least six marked points, mean squared color spread of at least 0.04 in normalized coordinates, correlation of at least 0.9 and a fitted radius within 25% of the known radius. Otherwise retain the predicted roll.</p>
+      <p><strong>7. Return the pose.</strong> Use the accepted fit when available and the prediction between frames. Refresh the wrist-relative pose while the grasp holds. In this replay, if more than 100 ms pass without a valid fit during tracking, the controller stops for reacquisition.</p>
+    </details>
+  </div>
+  <figure class="sensor wide" id="pen" aria-label="Three grasp and pose estimation replays">
+    <div class="fig-head">
+      <div><span class="tag">05 &nbsp; / &nbsp; Contact and RGB-D</span><h3 id="grasp-title" aria-live="polite">Picking up a marked pen</h3></div>
+      <div class="arrows" id="grasp-arrows" hidden><button class="action" id="grasp-prev" aria-label="Previous grasp">←</button><span id="grasp-number">1 / 3</span><button class="action" id="grasp-next" aria-label="Next grasp">→</button></div>
+    </div>
+    <button id="load-grasp" class="action" data-script="grasp-traces.js">Load RGB-D replay</button>
+    <div id="grasp-content" hidden>
+      <img hidden id="sensor-frames" data-src="grasp-sensors.webp" alt="">
+      <div id="grasp-slides" tabindex="0" aria-label="Swipe or use arrow keys to switch between pen, spoon and cube">
+        <div><img hidden data-src="grasp-pen.webp" alt=""><canvas width="400" height="300" aria-label="Simulated robot hand grasping a marked pen"></canvas><canvas width="800" height="600" aria-label="Pen point cloud and fitted model"></canvas></div>
+        <div><img hidden data-src="grasp-spoon.webp" alt=""><canvas width="400" height="300" aria-label="Simulated robot hand grasping a spoon"></canvas><canvas width="800" height="600" aria-label="Spoon point cloud and fitted model"></canvas></div>
+        <div><img hidden data-src="grasp-cube.webp" alt=""><canvas width="400" height="300" aria-label="Simulated robot hand grasping a cube"></canvas><canvas width="800" height="600" aria-label="Cube point cloud and fitted model"></canvas></div>
+      </div>
+      <div class="cloud-keys">
+        <label><input type="checkbox" checked id="show-depth"> Depth points</label>
+        <label><input type="checkbox" checked id="show-fit"> Object model</label>
+        <label><input type="checkbox" checked id="show-pads"> Loaded pads</label>
+        <button class="action" id="cloud-view" aria-pressed="false">Top view</button>
+      </div>
+      <div class="transport"><button class="action" id="pen-play">Play</button><span>Swipe to change objects</span><output for="pen-frame" id="pen-time"></output></div>
+      <input id="pen-frame" aria-label="Grasp replay time" type="range" min="0" max="110" value="29">
+      <div class="stops"><button data-pen="20">Reach</button><button data-pen="24">Grip</button><button data-pen="29">Lift</button><button data-pen="92">Turn</button></div>
+      <div class="sensor-inputs">
+        <div><canvas width="96" height="96" id="rgb" aria-label="Head camera color crop"></canvas>Head RGB</div>
+        <div><canvas width="96" height="96" id="depth" aria-label="Head camera depth crop"></canvas>Depth</div>
+        <p id="grasp-note"></p>
+      </div>
+      <div class="readout-title">How far are the current depth points from the model?</div>
+      <div class="fit-stages" role="group" aria-label="Compare poses on the same camera frame">
+        <button type="button"><span>1. Keep the last pose</span><b></b><canvas width="480" height="116" aria-label="Distances before accounting for hand motion"></canvas></button>
+        <button type="button"><span>2. Follow the hand</span><b></b><canvas width="480" height="116" aria-label="Distances after hand prediction"></canvas></button>
+        <button type="button"><span>3. Fit the depth points</span><b></b><canvas width="480" height="116" aria-label="Distances after camera correction"></canvas></button>
+      </div>
+      <p id="fit-explanation"></p>
+      <p id="touch"></p>
+    </div>
+    <figcaption id="grasp-caption" hidden>Choose a step to move the purple model in the point cloud. The bars show the average point-to-surface distance in small groups along the object, all on the same scale for this frame. Shorter bars mean a closer fit. Green rings mark loaded finger pads. The outside view is for the reader only.</figcaption>
+  </figure>
+  <div class="prose">
+    <h2 id="pipeline">Online estimation - optimization architecture: Dexterous manipulation control loop</h2>
+    <p>The diagram shows our bimanual evaluation. The simulator reports object pose and velocity, so we estimate mass and friction online. In the separate humanoid experiment, the tracker supplies the missing object pose from hand readings and head-camera images.</p>
+  </div>
+  <figure class="pipeline wide">
+    <a href="pipeline.svg" aria-label="Open the full controller diagram">
+      <picture>
+        <source media="(max-width: 680px)" srcset="pipeline-mobile.svg">
+        <img loading="lazy" src="pipeline.svg" width="1096" height="470" alt="Joint and object state and fingertip pressures feed a dynamics estimator. The optimizer selects a contact mode, proposes corrections and runs physics forecasts. The hand executes the first 50 ms, then the loop repeats.">
+      </picture>
+    </a>
+    <figcaption>Every 50 ms, the estimator checks the last command against the observed motion. The optimizer uses the updated mass and friction estimates to test both hands’ plans, then sends the first 50 ms of motor targets. <a href="pipeline.svg">Open diagram ↗</a></figcaption>
+  </figure>
+  <figure class="wide scenarios" id="demos">
+    <div class="fig-head">
+      <div><span class="tag">Selected demos</span><h3>Four complete runs from the development set</h3></div>
+      <div class="arrows"><button class="action" id="prior" aria-label="Previous replay">←</button><span id="slide-number">1 / 4</span><button class="action" id="next" aria-label="Next replay">→</button></div>
+    </div>
+    <p class="demo-intro">We selected one successful run from each dataset. We rendered the hand and object motion that MuJoCo produced from the controller’s motor commands. The controller drove two Sharpa hands using known collision meshes and simulator-provided object poses. We use CHORD’s tracking limits. The simulator and task selection differ from the published benchmark.</p>
+    <div id="slides" tabindex="0" aria-label="Swipe through four selected demonstrations">
+      <div><video muted playsinline controls preload="none" data-replay="dino" data-poster="dino.webp" aria-label="Pick up a toy dinosaur"><source src="dino.mp4" type="video/mp4"><source src="dino.webm" type="video/webm"></video><h3>HOT3D · Lift a toy dinosaur</h3><p>The right hand lifts the toy 81 cm above its starting position and sets it back down.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="laptop" data-poster="laptop.webp" aria-label="Lift a laptop by its edges"><source src="laptop.mp4" type="video/mp4"><source src="laptop.webm" type="video/webm"></video><h3>ARCTIC · Lift a laptop by its edges</h3><p>At 34.30 s the left hand is in Carry while the right is still in Engage. MPC scores their combined effect on the laptop.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="knife" data-poster="knife.webp" aria-label="Move a knife over a plate"><source src="knife.mp4" type="video/mp4"><source src="knife.webm" type="video/webm"></video><h3>TACO · Move a knife over a plate</h3><p>The knife rises and falls over the plate. The plate moves less than 2 mm vertically.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="pitcher" data-poster="pitcher.webp" aria-label="Tilt a container with both hands"><source src="pitcher.mp4" type="video/mp4"><source src="pitcher.webm" type="video/webm"></video><h3>OakInk2 · Tilt a container with both hands</h3><p>The fingers close around opposite sides of the container. Both hands hold it through the tilt and return it to the table.</p></div>
+    </div>
+    <figcaption>Swipe to change tasks. The labels show each hand’s recorded state at 2× playback speed.</figcaption>
+    <button class="action demo-link" id="all-demos" data-gallery type="button">Browse all 592 demos <span aria-hidden="true">↗</span></button>
+  </figure>
+  <div class="prose lab-link" id="dex-lab">
+    <span class="tag">Interactive demo &nbsp; / &nbsp; Dex Lab</span>
+    <h3>Move the target and watch the hand respond</h3>
+    <p>Place a pen in a cup, twist a lid, balance a spoon or move a cube. This PhysX demo gives the controller head-camera RGB-D, joint readings, fingertip contact and your target. It estimates the object’s size and pose without an object ID, mesh or initial pose.</p>
+    <p>For the pen, lift the target to 195 mm. Use <strong>Rotate</strong> to turn the red ring to 90°, then <strong>Move</strong> to center the pen above the cup. Lower it until the display reads “Tip inside cup” and press <strong>Release</strong>.</p>
+    <p class="lab-scope">The demo assumes one warm-colored target on a level table. Each trial starts with the same open hand posture.</p>
+    <a class="action demo-link" href="lab/index.html" id="launch-lab" aria-haspopup="dialog">Launch interactive demo <span aria-hidden="true">↗</span></a>
+    <small id="lab-size">Runs on your device. The 5.6 MB simulation loads only when you open it.</small>
+  </div>
+  <dialog id="live-lab" aria-labelledby="live-name">
+    <div class="lab-bar">
+      <strong id="live-name">Dex Lab</strong>
+      <a href="lab/index.html" id="lab-tab" target="_blank" rel="noopener">Open in new tab ↗</a>
+      <form method="dialog"><button class="action" autofocus>Close</button></form>
+    </div>
+    <div id="lab-mount"></div>
+  </dialog>
+  <div class="prose">
+    <h2 id="compare">How does this compare with RL?</h2>
+    <p>In <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD’s large-scale experiment</a>, each demonstration gets a policy trained with FlashSAC. The authors share the training settings across sequences. We share the controller itself. It spends computation on predicting what the next few actions will do, each time it receives an observation.</p>
+  </div>
+
+  <figure class="comparison wide">
+    <table>
+      <caption>Two ways to follow a demonstration</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">CHORD <small>Published RL result</small></th><th scope="col">Our controller <small>Local MuJoCo evaluation</small></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Policy</th><td>One trained network per sequence</td><td>One shared policy conditioned on a reference</td></tr>
+        <tr><th scope="row">Training</th><td>About 2 hours per bimanual sequence on one L40S, with 4,096 environments</td><td>Zero policy training and zero RL updates. We tuned the heuristics on development cases.</td></tr>
+        <tr><th scope="row">At each tick</th><td>Evaluate the trained network</td><td>Estimate dynamics and score short physics rollouts</td></tr>
+        <tr><th scope="row">Success rate</th><td><b>82.12%</b> across 1,831 tasks</td><td><b>41.1%</b> on validation<br><b>43.2%</b> during development</td></tr>
+      </tbody>
+    </table>
+    <figcaption>The task samples, simulators and evaluation protocols differ. The paper reports per-policy training time. The eight hours cover development through the first report. The full evaluation ran separately. These numbers cannot establish a speedup or a head-to-head ranking.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h2>Success rate</h2>
+    <p>We tuned one controller on 1,465 development sequences and froze its code and parameters before evaluating 366 validation sequences. It succeeded in <strong>1,804 of 4,392 validation trials (41.1%)</strong>. Success varied considerably by task, from 7.5% on hinged objects in ARCTIC to 82.8% on single objects in OakInk2.</p>
+  </div>
+  <figure class="progress wide">
+    <div class="fig-head">
+      <span class="tag">06 &nbsp; / &nbsp; Success rate</span>
+      <div class="score-switch" role="group" aria-label="Evaluation split">
+        <button class="action" data-split="val" aria-pressed="true">Validation</button>
+        <button class="action" data-split="train" aria-pressed="false">Development</button>
+        <button class="action" data-split="all" aria-pressed="false">All</button>
+      </div>
+    </div>
+    <div class="score-bars" data-group="val">
+      <div><span>All sources</span><div class="track"><i style="width:41.0747%"></i></div><small>1,804 / 4,392</small><b>41.1%</b></div>
+      <div><span>HOT3D · single object</span><div class="track"><i style="width:40.0074%"></i></div><small>1,085 / 2,712</small><b>40.0%</b></div>
+      <div><span>HOT3D · two objects</span><div class="track"><i style="width:63.8889%"></i></div><small>230 / 360</small><b>63.9%</b></div>
+      <div><span>OakInk2 · single object</span><div class="track"><i style="width:82.7778%"></i></div><small>298 / 360</small><b>82.8%</b></div>
+      <div><span>OakInk2 · two objects</span><div class="track"><i style="width:26.6026%"></i></div><small>83 / 312</small><b>26.6%</b></div>
+      <div><span>ARCTIC · hinged</span><div class="track"><i style="width:7.4786%"></i></div><small>35 / 468</small><b>7.5%</b></div>
+      <div><span>TACO · two objects</span><div class="track"><i style="width:40.5556%"></i></div><small>73 / 180</small><b>40.6%</b></div>
+    </div>
+    <div class="score-bars" data-group="train" hidden>
+      <div><span>All sources</span><div class="track"><i style="width:43.1968%"></i></div><small>7,594 / 17,580</small><b>43.2%</b></div>
+      <div><span>HOT3D · single object</span><div class="track"><i style="width:45.1657%"></i></div><small>4,905 / 10,860</small><b>45.2%</b></div>
+      <div><span>HOT3D · two objects</span><div class="track"><i style="width:46.2500%"></i></div><small>666 / 1,440</small><b>46.2%</b></div>
+      <div><span>OakInk2 · single object</span><div class="track"><i style="width:76.5670%"></i></div><small>1,075 / 1,404</small><b>76.6%</b></div>
+      <div><span>OakInk2 · two objects</span><div class="track"><i style="width:32.0513%"></i></div><small>400 / 1,248</small><b>32.1%</b></div>
+      <div><span>ARCTIC · hinged</span><div class="track"><i style="width:11.7304%"></i></div><small>221 / 1,884</small><b>11.7%</b></div>
+      <div><span>TACO · two objects</span><div class="track"><i style="width:43.9516%"></i></div><small>327 / 744</small><b>44.0%</b></div>
+    </div>
+    <div class="score-bars" data-group="all" hidden>
+      <div><span>All sources</span><div class="track"><i style="width:42.7726%"></i></div><small>9,398 / 21,972</small><b>42.8%</b></div>
+      <div><span>HOT3D · single object</span><div class="track"><i style="width:44.1350%"></i></div><small>5,990 / 13,572</small><b>44.1%</b></div>
+      <div><span>HOT3D · two objects</span><div class="track"><i style="width:49.7778%"></i></div><small>896 / 1,800</small><b>49.8%</b></div>
+      <div><span>OakInk2 · single object</span><div class="track"><i style="width:77.8345%"></i></div><small>1,373 / 1,764</small><b>77.8%</b></div>
+      <div><span>OakInk2 · two objects</span><div class="track"><i style="width:30.9615%"></i></div><small>483 / 1,560</small><b>31.0%</b></div>
+      <div><span>ARCTIC · hinged</span><div class="track"><i style="width:10.8844%"></i></div><small>256 / 2,352</small><b>10.9%</b></div>
+      <div><span>TACO · two objects</span><div class="track"><i style="width:43.2900%"></i></div><small>400 / 924</small><b>43.3%</b></div>
+    </div>
+    <figcaption>Successful trials / attempts. Each demonstration contributes 12 trials across four setups and three search seeds. All rows use the same CHORD tracking limits of 15 cm and 40°.</figcaption>
+  </figure>
+  <div class="prose">
+    <h2>How robust is the policy?</h2>
+    <p>We varied the initial object position, yaw, mass and hand friction together. On validation, success fell from <strong>41.9%</strong> in the standard setup (460 / 1,098) to <strong>40.8%</strong> across three randomized setups (1,344 / 3,294). Only 86 of the 366 sequences succeeded in all 12 trials.</p>
+    <p>Which changes mattered most? In a separate sensitivity study, we repeated the same 84 development sequences with three search seeds. Moving the object by 5 mm and rotating it by 3° reduced success by 5.4 percentage points. Leaving it in place and introducing the same size error in the pose measurement reduced success by <strong>12.7 points</strong>.</p>
+  </div>
+  <figure class="wide sensitivity">
+    <div class="fig-head"><div><span class="tag">07 &nbsp; / &nbsp; Sensitivity analysis</span><h3>Errors in the observed pose had the largest effect</h3></div></div>
+    <div class="score-bars">
+      <div><span>Standard setup</span><div class="track"><i style="width:42.4603%"></i></div><small>107 / 252</small><b>42.5%</b><span class="delta">—</span></div>
+      <div><span>Mass & inertia −15%</span><div class="track"><i style="width:42.0635%"></i></div><small>106 / 252</small><b>42.1%</b><span class="delta">−0.4</span></div>
+      <div><span>Mass & inertia +15%</span><div class="track"><i style="width:40.4762%"></i></div><small>102 / 252</small><b>40.5%</b><span class="delta">−2.0</span></div>
+      <div><span>Friction +15%</span><div class="track"><i style="width:42.8571%"></i></div><small>108 / 252</small><b>42.9%</b><span class="delta">+0.4</span></div>
+      <div><span>Friction −15%</span><div class="track"><i style="width:36.9048%"></i></div><small>93 / 252</small><b>36.9%</b><span class="delta">−5.6</span></div>
+      <div><span>Lighter, higher friction</span><div class="track"><i style="width:41.2698%"></i></div><small>104 / 252</small><b>41.3%</b><span class="delta">−1.2</span></div>
+      <div><span>Heavier, lower friction</span><div class="track"><i style="width:34.5238%"></i></div><small>87 / 252</small><b>34.5%</b><span class="delta">−7.9</span></div>
+      <div><span>Initial pose shifted</span><div class="track"><i style="width:37.1032%"></i></div><small>187 / 504</small><b>37.1%</b><span class="delta">−5.4</span></div>
+      <div><span>Measured pose biased</span><div class="track"><i style="width:29.7619%"></i></div><small>150 / 504</small><b>29.8%</b><span class="delta">−12.7</span></div>
+    </div>
+    <figcaption>The last column shows the change in percentage points from the standard setup. Mass changes include inertia. The combined conditions vary both mass and sliding friction by 15%. Each pose test uses two directions, with a 5 mm horizontal shift and 3° of yaw together.</figcaption>
+  </figure>
+  <div class="prose">
+    <h3>Updating mass and friction during a grasp</h3>
+    <p>After each command, the estimator compares the measured object motion with simulations using different masses and friction coefficients. MPC uses the updated estimates to predict the next motion.</p>
+  </div>
+  <figure class="wide paired" id="estimation-results">
+    <div class="fig-head"><div><span class="tag">08 &nbsp; / &nbsp; Mass and friction</span><h3>Estimation error fell over the course of a run</h3></div></div>
+    <div class="error-pairs">
+      <div>
+        <h4>Object mass</h4>
+        <div><span>Start</span><i style="width:100%"></i><b>45.5 g</b></div>
+        <div><span>End</span><i style="width:67.47%"></i><b>30.7 g</b></div>
+      </div>
+      <div>
+        <h4>Hand friction coefficient</h4>
+        <div><span>Start</span><i style="width:100%"></i><b>0.156</b></div>
+        <div><span>End</span><i style="width:47.44%"></i><b>0.074</b></div>
+      </div>
+    </div>
+    <figcaption>Mean absolute error across 4,291 validation runs with complete recordings. We used the true mass and friction only to measure error after each run.</figcaption>
+  </figure>
+  <figure class="wide paired" id="dynamics-ablation">
+    <div class="fig-head"><div><span class="tag">Development set &nbsp; / &nbsp; Six physical conditions</span><h3>Success rate with updated and fixed mass and friction</h3></div></div>
+    <div class="pair-grid estimates">
+      <div class="pair-key"><span>Condition</span><b>Online</b><b>Fixed</b><span>Online − fixed · percentage points</span></div>
+      <div><span>All six conditions</span><b>39.7%</b><b>40.1%</b><span class="estimate-ci" role="img" aria-label="Difference −0.4 percentage points, 95% interval −2.2 to +1.3"><i style="left:36.359%;width:21.908%"></i><em style="left:47.520%"></em></span><strong>−0.4</strong></div>
+      <div><span>Mass & inertia −15%</span><b>42.1%</b><b>44.8%</b><span class="estimate-ci" role="img" aria-label="Difference −2.8 percentage points, 95% interval −7.1 to +1.2"><i style="left:5.357%;width:52.083%"></i><em style="left:32.639%"></em></span><strong>−2.8</strong></div>
+      <div><span>Mass & inertia +15%</span><b>40.5%</b><b>40.9%</b><span class="estimate-ci" role="img" aria-label="Difference −0.4 percentage points, 95% interval −4.4 to +3.6"><i style="left:22.718%;width:49.603%"></i><em style="left:47.520%"></em></span><strong>−0.4</strong></div>
+      <div><span>Friction +15%</span><b>42.9%</b><b>40.5%</b><span class="estimate-ci" role="img" aria-label="Difference +2.4 percentage points, 95% interval −1.6 to +6.7"><i style="left:40.079%;width:52.083%"></i><em style="left:64.881%"></em></span><strong>+2.4</strong></div>
+      <div><span>Friction −15%</span><b>36.9%</b><b>35.3%</b><span class="estimate-ci" role="img" aria-label="Difference +1.6 percentage points, 95% interval −2.8 to +6.3"><i style="left:32.639%;width:57.044%"></i><em style="left:59.921%"></em></span><strong>+1.6</strong></div>
+      <div><span>Lighter, higher friction</span><b>41.3%</b><b>42.5%</b><span class="estimate-ci" role="img" aria-label="Difference −1.2 percentage points, 95% interval −4.4 to +2.0"><i style="left:22.718%;width:39.683%"></i><em style="left:42.560%"></em></span><strong>−1.2</strong></div>
+      <div><span>Heavier, lower friction</span><b>34.5%</b><b>36.5%</b><span class="estimate-ci" role="img" aria-label="Difference −2.0 percentage points, 95% interval −6.0 to +2.0"><i style="left:12.798%;width:49.603%"></i><em style="left:37.599%"></em></span><strong>−2.0</strong></div>
+      <div class="pair-axis" aria-hidden="true"><span>−8</span><span>0</span><span>+8</span></div>
+    </div>
+    <figcaption>Both versions received object pose and velocity and replanned every 50 ms. We either updated the mass and friction estimates used by MPC or held them fixed. We tested 84 development sequences with three seeds per condition. Dots show the difference in success rate, with paired 95% confidence intervals.</figcaption>
+  </figure>
+  <div class="prose">
+    <h2>Hand–object contact ablation</h2>
+    <p>How often did the hands need to exert force on the object to succeed? We replayed each set of motor commands twice from the same initial state, with no replanning. In the second replay we disabled only hand–object collisions. Gravity, table contact and collisions between objects stayed active.</p>
+  </div>
+  <figure class="wide paired" id="contact-results">
+    <div class="fig-head"><div><span class="tag">09 &nbsp; / &nbsp; Hand–object contact</span><h3>Disabling contact cut replay success from 42.9% to 9.5%</h3></div></div>
+    <div class="pair-grid collisions">
+      <div class="pair-key"><span>Task</span><b>On</b><b>Off</b><span>Success rate</span><span>Pairs</span></div>
+      <div><span>All replays</span><b>42.9%</b><b>9.5%</b><span class="contact-bars" aria-hidden="true"><i style="width:42.9104%"></i><i style="width:9.5149%"></i></span><small>1,072</small></div>
+      <div><span>HOT3D · single object</span><b>41.4%</b><b>7.1%</b><span class="contact-bars" aria-hidden="true"><i style="width:41.4454%"></i><i style="width:7.0796%"></i></span><small>678</small></div>
+      <div><span>HOT3D · two objects</span><b>67.8%</b><b>27.6%</b><span class="contact-bars" aria-hidden="true"><i style="width:67.8161%"></i><i style="width:27.5862%"></i></span><small>87</small></div>
+      <div><span>OakInk2 · single object</span><b>78.9%</b><b>30.0%</b><span class="contact-bars" aria-hidden="true"><i style="width:78.8889%"></i><i style="width:30.0000%"></i></span><small>90</small></div>
+      <div><span>OakInk2 · two objects</span><b>42.1%</b><b>5.3%</b><span class="contact-bars" aria-hidden="true"><i style="width:42.1053%"></i><i style="width:5.2632%"></i></span><small>57</small></div>
+      <div><span>ARCTIC · hinged</span><b>8.7%</b><b>0.0%</b><span class="contact-bars" aria-hidden="true"><i style="width:8.6957%"></i><i style="width:0.0000%"></i></span><small>115</small></div>
+      <div><span>TACO · two objects</span><b>33.3%</b><b>0.0%</b><span class="contact-bars" aria-hidden="true"><i style="width:33.3333%"></i><i style="width:0.0000%"></i></span><small>45</small></div>
+    </div>
+    <figcaption>Of 1,098 standard validation trials, 1,072 had valid recordings for both replays. Turning off contact changed 359 successes to failures and one failure to a success, bringing the total from 460 to 102. All 102 replays that passed without contact had targets close enough for a stationary object to pass.</figcaption>
+  </figure>
+  <div class="prose">
+    <p>For tasks that required lifting the object, <strong>312 of 324 successful trials failed without contact</strong>. In the example below, the same fingers follow the same commands but can only lift the object when contact is enabled.</p>
+  </div>
+  <figure class="wide contact-test">
+    <div class="contact-labels"><span>Contact on<b>15.93 cm lift</b></span><span>Contact off<b>0.00 cm lift</b></span></div>
+    <video id="contact-video" muted playsinline loop preload="none" data-poster="contact-replay.webp" aria-label="Identical motor commands with hand–object collisions enabled on the left and disabled on the right"><source src="contact-replay.mp4" type="video/mp4"><source src="contact-replay.webm" type="video/webm"></video>
+    <div class="tick-controls">
+      <button class="action" id="contact-play">Play</button>
+      <input type="range" id="contact-frame" min="0" max="210" value="0" aria-label="Hand–object contact replay">
+      <button class="action" id="contact-peak">Peak lift</button>
+    </div>
+    <figcaption>One OakInk2 validation sequence. The fingers lift the object on the left and pass through it on the right. The labels give the peak lift over the full replay.</figcaption>
+  </figure>
+  <div class="prose">
+    <h2>Can the controller keep up?</h2>
+    <p>At 20 Hz the controller has 50 ms to decide what to do next. In a single-stream timing test with 24 CPU threads, decisions averaged 36.4 ms and 78.8% finished within budget. The simulator waited for the planner before advancing physics. Real-time operation on hardware remains untested.</p>
+    <h2 id="humanoid">Extensible to humanoids</h2>
+    <p>The wrist target lets us connect the hand optimizer to a humanoid. In the full-body version of Dex Lab, the optimizer updates the wrist target and finger commands every 20 ms. Inverse kinematics (IK) then computes targets for the seven joints of the right arm, starting from the shoulder’s current pose.</p>
+    <p>On the same 20 ms cycle, RC3 HBC uses inertial and joint feedback to adjust the waist and legs for balance. When the torso shifts, IK accounts for the new shoulder pose on the next step.</p>
+  </div>
+  <figure class="wide humanoid" aria-labelledby="humanoid">
+    <div class="fig-head">
+      <span class="tag">PhysX &nbsp; / &nbsp; IK + HBC</span>
+      <div class="grip-cases" role="group" aria-label="Humanoid task">
+        <button class="action" aria-pressed="true">Pen</button>
+        <button class="action" aria-pressed="false">Spoon</button>
+        <button class="action" aria-pressed="false">Drawer</button>
+      </div>
+    </div>
+    <div id="humanoid-clips" tabindex="0" aria-label="Synchronized full-body and hand views. Swipe or use the arrow keys to change tasks.">
+      <video muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-pen.webp" aria-label="The humanoid lifts a pen, turns it upright and releases it into the cup."><source src="humanoid-pen.mp4" type="video/mp4"><source src="humanoid-pen.webm" type="video/webm"></video>
+      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-spoon.webp" aria-label="The humanoid lifts a spoon by the handle and moves it sideways."><source src="humanoid-spoon.mp4" type="video/mp4"><source src="humanoid-spoon.webm" type="video/webm"></video>
+      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-drawer.webp" aria-label="The humanoid pulls the drawer in front of it open by five centimeters."><source src="humanoid-drawer.mp4" type="video/mp4"><source src="humanoid-drawer.webm" type="video/webm"></video>
+    </div>
+    <div class="tick-controls">
+      <button id="humanoid-play" class="action">Play</button>
+      <input type="range" id="humanoid-time" min="0" max="1" step="0.04" value="0" aria-label="Humanoid replay time">
+      <time id="humanoid-clock">0.00 s</time>
+    </div>
+    <figcaption>Both views show the same PhysX rollout with RoboRiver’s V4 skin. These runs use known object geometry. The <a href="#dex-lab">interactive demo</a> uses fixed-base arm IK to avoid loading the 22 MB HBC model.</figcaption>
+  </figure>
+  <div class="prose">
+    <footer>
+      <h3>Notes and credits</h3>
+      <p>The background shows an excerpt from the 592 motions selected during development. The bottle replay comes from the same collection. It uses a HOT3D reference from the <a href="https://huggingface.co/datasets/nvidia/video-to-data-robot-dexterity-task-library-and-dataset">NVIDIA Video-to-Data task library</a> with simulated Sharpa hands in MuJoCo. We used privileged object measurements and known geometry. We have yet to validate the controller on hardware.</p>
+      <p>For the published RL protocol, see <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD, §4.1</a>. The <a href="https://github.com/nvidia-isaac/video_to_data/blob/main/robotic_grounding/flash_chord/src/flash_chord/evaluation/metrics.py">FlashCHORD implementation</a> has its own completion checks. The tracking tests in this post were run locally. The bottle motion also passed with the final controller settings.</p>
+      <a class="home" href="../../index.html">← Weiliang Tang</a>
+    </footer>
+  </div>
+</article>
+</main>
+</body>
+</html>

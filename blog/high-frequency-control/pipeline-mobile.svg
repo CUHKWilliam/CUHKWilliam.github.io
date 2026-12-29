@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 362 635" fill="none" role="img" aria-labelledby="title">
+  <title id="title">One cycle of the online estimator and optimizer</title>
+  <defs>
+    <marker id="head" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5 0 7" stroke="#bcf89e" stroke-width="1.3"/></marker>
+    <style>text{font:14px system-ui,sans-serif;fill:#c2d5cd}.title{font-size:19px;font-weight:600;fill:#f1faf2}.key{font:600 12px monospace;letter-spacing:1px;fill:#bcf89e}</style>
+  </defs>
+  <rect width="362" height="635" rx="13" fill="#0e1c19"/>
+  <text x="20" y="26" class="key">BEFORE THE RUN</text>
+  <text x="20" y="50">GPT + engineer design the FSM and costs.</text>
+  <path d="M20 69H342" stroke="#355149"/>
+  <text x="20" y="94" class="key">ONLINE · 20 HZ</text>
+  <text x="20" y="117">Reference motion + collision geometry</text>
+  <g fill="#132823" stroke="#39534b">
+    <rect x="20" y="138" width="274" height="78" rx="11"/>
+    <rect x="20" y="243" width="274" height="78" rx="11"/>
+    <rect x="20" y="348" width="274" height="148" rx="11" stroke="#709b69" fill="#193125"/>
+    <rect x="20" y="523" width="274" height="86" rx="11"/>
+  </g>
+  <g marker-end="url(#head)" stroke="#bcf89e" stroke-width="1.6">
+    <path d="M157 219V238"/><path d="M157 324V343"/><path d="M157 499V518"/>
+    <path d="M296 565H311Q329 565 329 547V195Q329 177 311 177H299"/>
+  </g>
+  <text x="36" y="169" class="title">Observe</text><text x="36" y="195">Joints, object motion, pad loads</text>
+  <text x="36" y="274" class="title">Estimate</text><text x="36" y="300">Update mass and friction beliefs</text>
+  <text x="36" y="379" class="title">Optimize</text>
+  <text x="36" y="404">1. Run each hand’s FSM</text><text x="36" y="426">2. Propose local corrections</text>
+  <text x="36" y="448">3. Simulate both hands</text><text x="36" y="477" class="key">UP TO 300 MS AHEAD</text>
+  <text x="36" y="552" class="title">Execute</text>
+  <text x="36" y="574">Send only the first 50 ms.</text><text x="36" y="594">Measure again after 15 steps.</text>
+</svg>
