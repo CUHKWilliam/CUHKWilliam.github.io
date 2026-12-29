@@ -447,8 +447,8 @@ function autoLoop(element, start, stop, threshold = .2) {
     if (running) start()
     else stop()
   }
-  new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= threshold
+  new IntersectionObserver(entries => {
+    visible = entries.at(-1).intersectionRatio >= threshold
     sync()
   }, {threshold}).observe(element)
   document.addEventListener('visibilitychange', sync)
@@ -500,7 +500,7 @@ function tickPlayer(key, container, examples, paint, setup) {
     })
     follow()
   }
-  const loop = autoLoop(container, start, pause)
+  const loop = autoLoop(container.querySelector('.descent-poses'), start, pause)
   function seek(i) {
     loop.set(false)
     show(i)
