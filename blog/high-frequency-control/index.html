@@ -10,20 +10,14 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation">
   <meta property="og:image" content="https://cuhkwilliam.github.io/blog/high-frequency-control/bottle-54.webp">
-  <link rel="stylesheet" href="article.css">
-  <script defer src="samples.js"></script>
-  <script defer src="control-ticks.js"></script>
-  <script defer src="trace.js"></script>
-  <script defer src="article.js"></script>
+  <link rel="stylesheet" href="article.css?v=2">
+  <script defer src="article.js?v=2"></script>
 </head>
 <body>
 <main>
 <article>
   <div class="hero">
-    <video id="wall" class="backdrop" muted playsinline loop preload="none" poster="wall.webp" aria-hidden="true" tabindex="-1">
-      <source src="wall.mp4" type="video/mp4">
-      <source src="wall.webm" type="video/webm">
-    </video>
+    <video id="wall" class="backdrop" muted playsinline loop preload="none" poster="wall.webp" aria-hidden="true" tabindex="-1" data-src="wall.mp4" data-webm="wall.webm"></video>
     <header class="mast wrap">
       <a class="home" href="../../index.html"><span aria-hidden="true">←</span> Weiliang Tang</a>
       <nav aria-label="In this article"><a href="#method">Method</a><a href="#compare">Results</a><a href="#demos">Demos</a><a class="repo" href="https://github.com/CUHKWilliam/online-est-opt-dex" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></nav>
@@ -40,7 +34,7 @@
     </div>
   </div>
 
-  <dialog id="gallery" aria-labelledby="gallery-name">
+  <dialog id="gallery" data-script="samples.js" aria-labelledby="gallery-name">
     <div class="gallery-top">
       <div>
         <span class="tag">Streaming archive &nbsp; / &nbsp; 592 simulated rollouts</span>
@@ -48,7 +42,7 @@
       </div>
       <div class="gallery-actions">
         <span id="gallery-status" class="gallery-status" aria-live="polite">Ready to stream</span>
-        <button id="gallery-playall" class="action" type="button">Pause all</button>
+        <button id="gallery-playall" class="action" type="button">Pause previews</button>
         <form method="dialog"><button class="action" aria-label="Close gallery">Close</button></form>
       </div>
     </div>
@@ -74,7 +68,7 @@
           <button id="focus-close" class="action" type="button">Back to grid</button>
         </div>
       </div>
-      <video id="focus-video" muted controls loop playsinline preload="auto"></video>
+      <video id="focus-video" muted controls loop playsinline preload="none"></video>
     </div>
     <div id="sample-grid" class="sample-grid" aria-label="Streaming grid of 592 motion videos"></div>
     <p class="gallery-foot">MuJoCo rollouts from the development set. Select a preview to watch the full motion at 2× speed.</p>
@@ -105,7 +99,7 @@
     <h3 class="example"><span>Example 1</span> A new contact problem every 50 ms</h3>
     <p>Watch the right hand. Green marks the parts of the hand included in this solve. Compare the two costs at each instant. The next observation changes the gaps and sometimes the fingers involved, so the cost can rise again on the next step.</p>
   </div>
-  <figure class="correction wide">
+  <figure class="correction wide" data-script="control-ticks.js">
     <div class="fig-head">
       <div><span class="tag">01 &nbsp; / &nbsp; Local optimization</span><h3>How much does each correction help?</h3></div>
       <div class="grip-cases" role="group" aria-label="Choose a motion">
@@ -117,9 +111,9 @@
     <div class="duo descent">
       <div>
         <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
-          <video muted playsinline loop preload="none" width="720" height="576" data-poster="bottle-ticks.webp" aria-label="Lift and turn the bottle"><source src="bottle-ticks.mp4" type="video/mp4"><source src="bottle-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="teapot-ticks.webp" aria-label="Lift a teapot by its handle"><source src="teapot-ticks.mp4" type="video/mp4"><source src="teapot-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="microwave-ticks.webp" aria-label="Pull the microwave door open"><source src="microwave-ticks.mp4" type="video/mp4"><source src="microwave-ticks.webm" type="video/webm"></video>
+          <video muted playsinline loop preload="none" width="720" height="576" data-poster="bottle-ticks.webp" aria-label="Lift and turn the bottle" data-src="bottle-ticks.mp4" data-webm="bottle-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="teapot-ticks.webp" aria-label="Lift a teapot by its handle" data-src="teapot-ticks.mp4" data-webm="teapot-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="720" height="576" data-poster="microwave-ticks.webp" aria-label="Pull the microwave door open" data-src="microwave-ticks.mp4" data-webm="microwave-ticks.webm"></video>
         </div>
         <input id="step-frame" type="range" min="0" value="0" aria-label="Inspect a control step">
         <div class="tick-controls">
@@ -172,9 +166,9 @@
     <div class="duo">
       <div>
         <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
-          <video muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-brush-ticks.webp" aria-label="Close the fingers around a brush"><source src="fsm-brush-ticks.mp4" type="video/mp4"><source src="fsm-brush-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-bowl-ticks.webp" aria-label="Pinch the rim of a bowl"><source src="fsm-bowl-ticks.mp4" type="video/mp4"><source src="fsm-bowl-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-eraser-ticks.webp" aria-label="Move an eraser onto a tray"><source src="fsm-eraser-ticks.mp4" type="video/mp4"><source src="fsm-eraser-ticks.webm" type="video/webm"></video>
+          <video muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-brush-ticks.webp" aria-label="Close the fingers around a brush" data-src="fsm-brush-ticks.mp4" data-webm="fsm-brush-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-bowl-ticks.webp" aria-label="Pinch the rim of a bowl" data-src="fsm-bowl-ticks.mp4" data-webm="fsm-bowl-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="fsm-eraser-ticks.webp" aria-label="Move an eraser onto a tray" data-src="fsm-eraser-ticks.mp4" data-webm="fsm-eraser-ticks.webm"></video>
         </div>
         <input id="fsm-frame" type="range" min="0" value="0" aria-label="Inspect a control step">
         <div class="tick-controls">
@@ -231,9 +225,9 @@
     <div class="duo">
       <div>
         <div class="descent-poses" tabindex="0" role="group" aria-label="Swipe or use the arrow keys to change objects">
-          <video muted playsinline loop preload="none" width="600" height="480" data-poster="loop-mixer-ticks.webp" aria-label="Open the hinged top of a mixer"><source src="loop-mixer-ticks.mp4" type="video/mp4"><source src="loop-mixer-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-roller-ticks.webp" aria-label="Raise a roller"><source src="loop-roller-ticks.mp4" type="video/mp4"><source src="loop-roller-ticks.webm" type="video/webm"></video>
-          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-turn-ticks.webp" aria-label="Rotate an object between two hands"><source src="loop-turn-ticks.mp4" type="video/mp4"><source src="loop-turn-ticks.webm" type="video/webm"></video>
+          <video muted playsinline loop preload="none" width="600" height="480" data-poster="loop-mixer-ticks.webp" aria-label="Open the hinged top of a mixer" data-src="loop-mixer-ticks.mp4" data-webm="loop-mixer-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-roller-ticks.webp" aria-label="Raise a roller" data-src="loop-roller-ticks.mp4" data-webm="loop-roller-ticks.webm"></video>
+          <video hidden muted playsinline loop preload="none" width="600" height="480" data-poster="loop-turn-ticks.webp" aria-label="Rotate an object between two hands" data-src="loop-turn-ticks.mp4" data-webm="loop-turn-ticks.webm"></video>
         </div>
         <input id="mpc-frame" type="range" min="0" max="11" value="0" aria-label="Inspect a planning step">
         <div class="tick-controls">
@@ -275,7 +269,7 @@
         </div>
         <p id="plan-condition"></p>
         <div class="plan-movie">
-          <video id="plan-video" muted playsinline loop preload="none" width="1200" height="400" data-poster="mpc-rollout.webp" aria-label="Three bottle lift predictions followed by the selected command and a new decision"><source src="mpc-rollout.mp4" type="video/mp4"><source src="mpc-rollout.webm" type="video/webm"></video>
+          <video id="plan-video" muted playsinline loop preload="none" width="1200" height="400" data-poster="mpc-rollout.webp" aria-label="Three bottle lift predictions followed by the selected command and a new decision" data-src="mpc-rollout.mp4" data-webm="mpc-rollout.webm"></video>
           <div class="plan-overlay"><span></span><span></span><span></span></div>
         </div>
         <div class="plan-costs">
@@ -337,11 +331,11 @@
       <p><strong>7. Recheck the next plan.</strong> Round the mean mass scale and friction coefficient to two decimal places for the nominal model. For one object, pair low and high mass with low and high friction at 1.2 standard deviations from the means. Use minimum standard deviations of 0.072 and 0.051 in scale units, clip to the search ranges and round the mass scale and friction coefficient to two decimals. Recheck the three leading plans in these four models. Across all five models, score each plan with 75% of its mean cost and 25% of the mean of its two worst costs. Execute the first 50 ms of the lowest-scoring plan.</p>
     </details>
   </div>
-  <figure class="analysis wide" id="lift">
+  <figure class="analysis wide" id="lift" data-script="trace.js">
     <div class="fig-head"><div><span class="tag">04 &nbsp; / &nbsp; Bottle lift</span><h3>One command, nine predictions, one measurement</h3></div></div>
     <div class="duo">
       <div>
-        <div class="crop"><video id="detail" muted playsinline preload="none" data-poster="bottle-54.webp" aria-label="Recorded bottle pickup"><source src="bottle.mp4" type="video/mp4"><source src="bottle.webm" type="video/webm"></video><span class="stamp" id="mode-label">Carry</span></div>
+        <div class="crop"><video id="detail" muted playsinline preload="none" data-poster="bottle-54.webp" aria-label="Recorded bottle pickup" data-src="bottle.mp4" data-webm="bottle.webm"></video><span class="stamp" id="mode-label">Carry</span></div>
         <div class="transport"><button id="play" type="button">Play</button><output id="tick" for="frame">2.05 s</output></div>
         <input id="frame" aria-label="Bottle replay time" type="range" min="0" max="197" value="41">
         <div class="stops"><button data-step="24">Before</button><button data-step="41">2.05 s</button><button data-step="42">2.10 s</button><button data-step="54">Turn</button><button data-step="197">End</button></div>
@@ -441,10 +435,10 @@
     </div>
     <p class="demo-intro">We selected one successful run from each dataset. We rendered the hand and object motion that MuJoCo produced from the controller’s motor commands. The controller drove two Sharpa hands using known collision meshes and simulator-provided object poses. We use CHORD’s tracking limits. The simulator and task selection differ from the published benchmark.</p>
     <div id="slides" tabindex="0" aria-label="Swipe through four selected demonstrations">
-      <div><video muted playsinline controls preload="none" data-replay="dino" data-poster="dino.webp" aria-label="Pick up a toy dinosaur"><source src="dino.mp4" type="video/mp4"><source src="dino.webm" type="video/webm"></video><h3>HOT3D · Lift a toy dinosaur</h3><p>The right hand lifts the toy 81 cm above its starting position and sets it back down.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="laptop" data-poster="laptop.webp" aria-label="Lift a laptop by its edges"><source src="laptop.mp4" type="video/mp4"><source src="laptop.webm" type="video/webm"></video><h3>ARCTIC · Lift a laptop by its edges</h3><p>At 34.30 s the left hand is in Carry while the right is still in Engage. MPC scores their combined effect on the laptop.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="knife" data-poster="knife.webp" aria-label="Move a knife over a plate"><source src="knife.mp4" type="video/mp4"><source src="knife.webm" type="video/webm"></video><h3>TACO · Move a knife over a plate</h3><p>The knife rises and falls over the plate. The plate moves less than 2 mm vertically.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="pitcher" data-poster="pitcher.webp" aria-label="Tilt a container with both hands"><source src="pitcher.mp4" type="video/mp4"><source src="pitcher.webm" type="video/webm"></video><h3>OakInk2 · Tilt a container with both hands</h3><p>The fingers close around opposite sides of the container. Both hands hold it through the tilt and return it to the table.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="dino" data-poster="dino.webp" aria-label="Pick up a toy dinosaur" data-src="dino.mp4" data-webm="dino.webm"></video><h3>HOT3D · Lift a toy dinosaur</h3><p>The right hand lifts the toy 81 cm above its starting position and sets it back down.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="laptop" data-poster="laptop.webp" aria-label="Lift a laptop by its edges" data-src="laptop.mp4" data-webm="laptop.webm"></video><h3>ARCTIC · Lift a laptop by its edges</h3><p>At 34.30 s the left hand is in Carry while the right is still in Engage. MPC scores their combined effect on the laptop.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="knife" data-poster="knife.webp" aria-label="Move a knife over a plate" data-src="knife.mp4" data-webm="knife.webm"></video><h3>TACO · Move a knife over a plate</h3><p>The knife rises and falls over the plate. The plate moves less than 2 mm vertically.</p></div>
+      <div><video muted playsinline controls preload="none" data-replay="pitcher" data-poster="pitcher.webp" aria-label="Tilt a container with both hands" data-src="pitcher.mp4" data-webm="pitcher.webm"></video><h3>OakInk2 · Tilt a container with both hands</h3><p>The fingers close around opposite sides of the container. Both hands hold it through the tilt and return it to the table.</p></div>
     </div>
     <figcaption>Swipe to change tasks. The labels show each hand’s recorded state at 2× playback speed.</figcaption>
     <button class="action demo-link" id="all-demos" data-gallery type="button">Browse all 592 demos <span aria-hidden="true">↗</span></button>
@@ -605,7 +599,7 @@
   </div>
   <figure class="wide contact-test">
     <div class="contact-labels"><span>Contact on<b>15.93 cm lift</b></span><span>Contact off<b>0.00 cm lift</b></span></div>
-    <video id="contact-video" muted playsinline loop preload="none" data-poster="contact-replay.webp" aria-label="Identical motor commands with hand–object collisions enabled on the left and disabled on the right"><source src="contact-replay.mp4" type="video/mp4"><source src="contact-replay.webm" type="video/webm"></video>
+    <video id="contact-video" muted playsinline loop preload="none" data-poster="contact-replay.webp" aria-label="Identical motor commands with hand–object collisions enabled on the left and disabled on the right" data-src="contact-replay.mp4" data-webm="contact-replay.webm"></video>
     <div class="tick-controls">
       <button class="action" id="contact-play">Play</button>
       <input type="range" id="contact-frame" min="0" max="210" value="0" aria-label="Hand–object contact replay">
@@ -630,9 +624,9 @@
       </div>
     </div>
     <div id="humanoid-clips" tabindex="0" aria-label="Synchronized full-body and hand views. Swipe or use the arrow keys to change tasks.">
-      <video muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-pen.webp" aria-label="The humanoid lifts a pen, turns it upright and releases it into the cup."><source src="humanoid-pen.mp4" type="video/mp4"><source src="humanoid-pen.webm" type="video/webm"></video>
-      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-spoon.webp" aria-label="The humanoid lifts a spoon by the handle and moves it sideways."><source src="humanoid-spoon.mp4" type="video/mp4"><source src="humanoid-spoon.webm" type="video/webm"></video>
-      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-drawer.webp" aria-label="The humanoid pulls the drawer in front of it open by five centimeters."><source src="humanoid-drawer.mp4" type="video/mp4"><source src="humanoid-drawer.webm" type="video/webm"></video>
+      <video muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-pen.webp" aria-label="The humanoid lifts a pen, turns it upright and releases it into the cup." data-src="humanoid-pen.mp4" data-webm="humanoid-pen.webm"></video>
+      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-spoon.webp" aria-label="The humanoid lifts a spoon by the handle and moves it sideways." data-src="humanoid-spoon.mp4" data-webm="humanoid-spoon.webm"></video>
+      <video hidden muted playsinline loop preload="none" width="1000" height="550" data-poster="humanoid-drawer.webp" aria-label="The humanoid pulls the drawer in front of it open by five centimeters." data-src="humanoid-drawer.mp4" data-webm="humanoid-drawer.webm"></video>
     </div>
     <div class="tick-controls">
       <button id="humanoid-play" class="action">Play</button>

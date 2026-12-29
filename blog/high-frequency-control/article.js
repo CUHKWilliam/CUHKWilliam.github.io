@@ -8,9 +8,21 @@ const decimal = (n, digits = 1) => n.toLocaleString('en-US', {
 
 const network = navigator.connection
 const saveBandwidth = network?.saveData || /^(slow-2g|2g|3g)$/.test(network?.effectiveType)
-const compact = saveBandwidth || matchMedia('(max-width: 760px)').matches
+const compact = saveBandwidth || matchMedia('(max-width: 760px), (pointer: coarse)').matches
 const prefersStill = matchMedia('(prefers-reduced-motion: reduce)').matches
 const overlayOpen = () => Boolean(document.querySelector('dialog[open]'))
+
+// preload="none" is only a hint. Keep URLs off the media element until use.
+function attachVideo(video) {
+  if (!video.hasAttribute('src')) {
+    let url = video.canPlayType('video/mp4') || !video.dataset.webm ? video.dataset.src : video.dataset.webm
+    if (compact && (url.endsWith('.mp4') || video.id === 'wall') && !url.startsWith('data:')) {
+      url = url.replace(/[^/]+$/, 'compact/$&')
+    }
+    video.src = url
+  }
+  return video
+}
 
 function prepareMedia() {
   const posters = new IntersectionObserver(entries => {
@@ -19,14 +31,54 @@ function prepareMedia() {
       target.poster = target.dataset.poster
       posters.unobserve(target)
     }
-  }, {rootMargin: '280px 0px'})
-  for (const video of all('video')) {
-    if (video.dataset.poster) posters.observe(video)
-    const source = video.getAttribute('src') || video.querySelector('source')?.getAttribute('src')
-    if (compact && source?.endsWith('.mp4') && video.canPlayType('video/mp4')) {
-      video.src = source.replace(/[^/]+$/, 'compact/$&')
+  }, {rootMargin: '160px 0px'})
+  for (const video of all('video[data-poster]')) {
+    posters.observe(video)
+    if (video.controls) {
+      for (const event of ['pointerdown', 'keydown']) {
+        video.addEventListener(event, () => attachVideo(video), {once: true})
+      }
     }
   }
+}
+
+const scripts = new Map()
+function loadData(url) {
+  if (!scripts.has(url)) scripts.set(url, new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.onload = resolve
+    script.onerror = () => {
+      scripts.delete(url)
+      script.remove()
+      reject(new Error('Cannot load ' + url))
+    }
+    script.src = url
+    document.head.append(script)
+  }))
+  return scripts.get(url)
+}
+
+function whenNear(selector, init) {
+  const nodes = all(selector)
+  const observer = new IntersectionObserver(async entries => {
+    if (!entries.some(e => e.isIntersecting)) return
+    observer.disconnect()
+    const url = nodes[0].dataset.script
+    if (url) {
+      try {
+        await loadData(url)
+      } catch {
+        const retry = document.createElement('button')
+        retry.className = 'action'
+        retry.textContent = 'Retry loading replay'
+        retry.onclick = () => { retry.remove(); whenNear(selector, init) }
+        entries.find(e => e.isIntersecting).target.prepend(retry)
+        return
+      }
+    }
+    init()
+  }, {rootMargin: '650px 0px'})
+  nodes.forEach(node => observer.observe(node))
 }
 
 function liveLab() {
@@ -70,220 +122,213 @@ function gallery() {
   const focusTitle = $('#focus-title')
   const focusMeta = $('#focus-meta')
 
-  const base = typeof SAMPLES_BASE === 'string' ? SAMPLES_BASE : 'samples/'
-  const items = typeof SAMPLES !== 'undefined' ? SAMPLES : []
-
+  let items = []
   let activeDataset = 'ALL'
-  let filtered = items
-  const webm = Boolean(focusVideo.canPlayType('video/webm; codecs="vp9"'))
-  let gridPlaying = !saveBandwidth && !prefersStill && webm
-  playAllBtn.textContent = gridPlaying ? 'Pause all' : 'Play all'
+  let filtered = []
+  let gridPlaying = !saveBandwidth && !prefersStill
   let focusIndex = -1
-  let streamedSet = new Set()
-  let inViewTiles = new Set()
-  let loadingCount = 0
-  const MAX_CONCURRENT = compact ? 2 : 4
-  const queue = []
-  let observer = null
-  let mounted = false
+  let scrollTop = 0
+  let rendered = 0
+  let timer
+  const visible = new Set()
+  const playing = new Map()
+  const limit = compact ? 1 : 4
+  const batch = compact ? 12 : 30
 
   function clipUrl(entry, focus = false) {
-    if (!webm || (focus && focusVideo.canPlayType('video/mp4'))) return base + '../replays/' + entry[1] + '.mp4'
-    return base + entry[1] + '.webm'
+    const webm = focusVideo.canPlayType('video/webm; codecs="vp9"')
+    if (!webm || (focus && focusVideo.canPlayType('video/mp4'))) return SAMPLES_BASE + '../replays/' + entry[1] + '.mp4'
+    return SAMPLES_BASE + entry[1] + '.webm'
   }
 
   function updateStatus() {
-    let playingNow = 0
-    inViewTiles.forEach(tile => {
-      if (tile.classList.contains('ready') && !tile.video.paused) playingNow++
-    })
-    statusEl.textContent = filtered.length + ' motions · ' + playingNow + ' playing · ' + streamedSet.size + ' streamed'
+    playAllBtn.textContent = gridPlaying ? 'Pause previews' : 'Play previews'
+    playAllBtn.hidden = !focusBox.hidden
+    statusEl.textContent = focusBox.hidden ? filtered.length + ' motions' : (focusIndex + 1) + ' / ' + filtered.length
   }
 
-  function pumpQueue() {
-    while (gridPlaying && dialog.open && focusBox.hidden && loadingCount < MAX_CONCURRENT && queue.length > 0) {
-      const tile = queue.shift()
-      if (!tile || !tile.isConnected || !inViewTiles.has(tile) || tile.dataset.loaded === '1') continue
-      tile.dataset.loaded = '1'
-      loadingCount++
-      const v = tile.video
-      const done = () => {
-        if (tile.dataset.settled === '1') return
-        tile.dataset.settled = '1'
-        loadingCount = Math.max(0, loadingCount - 1)
-        pumpQueue()
-      }
-      v.onloadeddata = () => {
-        tile.classList.add('ready')
-        streamedSet.add(tile.entry[0])
-        done()
-        if (gridPlaying && dialog.open && focusBox.hidden && inViewTiles.has(tile)) {
-          v.play().then(updateStatus).catch(() => {})
+  // A slot is held for the entire preview, including buffering and playback.
+  function release(tile) {
+    const video = playing.get(tile)
+    if (!video) return
+    playing.delete(tile)
+    video.onplaying = video.onerror = null
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+    video.remove()
+    tile.classList.remove('ready')
+  }
+
+  function stopPreviews() {
+    clearTimeout(timer)
+    playing.forEach((_, tile) => release(tile))
+  }
+
+  function playVisible() {
+    if (!gridPlaying || !dialog.open || !focusBox.hidden || document.hidden) return
+    const tiles = [...visible].sort((a, b) => a.index - b.index)
+    for (const tile of tiles) {
+      if (playing.size >= limit) break
+      if (playing.has(tile) || !tile.isConnected) continue
+      const video = document.createElement('video')
+      video.muted = video.loop = video.playsInline = true
+      video.onplaying = () => tile.classList.add('ready')
+      video.onerror = () => release(tile)
+      playing.set(tile, video)
+      tile.firstElementChild.append(video)
+      video.src = clipUrl(filtered[tile.index])
+      video.play().catch(() => {
+        if (playing.get(tile) === video) release(tile)
+      })
+    }
+  }
+
+  function previewAfterScroll() {
+    clearTimeout(timer)
+    timer = setTimeout(playVisible, 150)
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    if (!dialog.open || !focusBox.hidden) return
+    for (const {target: tile, isIntersecting, intersectionRatio} of entries) {
+      if (!tile.isConnected) continue
+      if (isIntersecting && intersectionRatio >= .5) {
+        visible.add(tile)
+        const pos = Number(filtered[tile.index][0]) - 1
+        const media = tile.firstElementChild
+        if (!media.style.backgroundImage) {
+          media.style.backgroundImage = 'url("' + thumbnail(Math.floor(pos / 8)) + '")'
+          media.style.backgroundPosition = (pos % 4) * 100 / 3 + '% ' + (pos % 8 < 4 ? 0 : 100) + '%'
         }
-        updateStatus()
+      } else {
+        visible.delete(tile)
+        release(tile)
       }
-      v.onerror = () => {
-        done()
-        updateStatus()
-      }
-      v.preload = 'auto'
-      v.src = clipUrl(tile.entry)
-      v.load()
     }
+    previewAfterScroll()
+  }, {root: grid, threshold: .5})
+
+  function thumbnail(group) {
+    return SAMPLES_BASE + '../thumbs/' + group + '.webp'
   }
 
-  function activateTile(tile, atFront = false) {
-    inViewTiles.add(tile)
-    if (tile.dataset.loaded === '1') {
-      if (gridPlaying && dialog.open && focusBox.hidden) tile.video.play().catch(() => {})
-      updateStatus()
-      return
-    }
-    if (!gridPlaying) return
-    if (!queue.includes(tile)) {
-      if (atFront) queue.unshift(tile)
-      else queue.push(tile)
-    }
-    pumpQueue()
-    updateStatus()
-  }
+  const more = new IntersectionObserver(entries => {
+    if (dialog.open && focusBox.hidden && entries.some(e => e.target === grid.lastElementChild && e.isIntersecting)) appendBatch()
+  }, {root: grid, rootMargin: '0px 0px 160px'})
 
-  function deactivateTile(tile) {
-    inViewTiles.delete(tile)
-    const idx = queue.indexOf(tile)
-    if (idx !== -1) queue.splice(idx, 1)
-    const v = tile.video
-    v.pause()
-    if (v.hasAttribute('src')) {
-      v.onloadeddata = null
-      v.onerror = null
-      v.removeAttribute('src')
-      v.load()
-      if (tile.dataset.loaded === '1' && tile.dataset.settled !== '1') {
-        loadingCount = Math.max(0, loadingCount - 1)
-        pumpQueue()
-      }
-      tile.dataset.loaded = '0'
-      tile.dataset.settled = '0'
-      tile.classList.remove('ready')
+  function appendBatch() {
+    more.disconnect()
+    const frag = document.createDocumentFragment()
+    const end = Math.min(filtered.length, rendered + batch)
+    for (; rendered < end; rendered++) {
+      const index = rendered
+      const entry = filtered[index]
+      const tile = document.createElement('button')
+      tile.type = 'button'
+      tile.className = 'sample-tile'
+      tile.index = index
+      const shortName = entry[1].replace(/^(hot3d|oakink|taco|arctic_dataset)_/i, '')
+      tile.innerHTML =
+        '<div class="sample-media">' +
+          '<div class="sample-badge"><span>#' + entry[0] + ' · ' + entry[2] + '</span><b>' + entry[4].toFixed(1) + ' cm</b></div>' +
+        '</div>' +
+        '<div class="sample-cap"><strong title="' + entry[1] + '">' + shortName + '</strong><span>' + entry[3].toFixed(1) + 's</span></div>'
+      tile.onclick = () => openFocus(index)
+      frag.appendChild(tile)
+      observer.observe(tile)
     }
-    updateStatus()
-  }
-
-  function clearAllStreams() {
-    queue.length = 0
-    loadingCount = 0
-    Array.from(inViewTiles).forEach(deactivateTile)
-    inViewTiles.clear()
+    grid.appendChild(frag)
+    if (rendered < filtered.length) more.observe(grid.lastElementChild)
   }
 
   function openFocus(idx) {
     if (idx < 0 || idx >= filtered.length) return
+    if (focusBox.hidden) {
+      scrollTop = grid.scrollTop
+      stopPreviews()
+      visible.clear()
+      observer.disconnect()
+      more.disconnect()
+      grid.hidden = true
+      focusBox.hidden = false
+    }
     focusIndex = idx
     const entry = filtered[idx]
-    inViewTiles.forEach(t => t.video.pause())
-    grid.hidden = true
-    focusBox.hidden = false
     focusTitle.textContent = '#' + entry[0] + ' · ' + entry[1]
     focusMeta.textContent = entry[2] + ' · ' + entry[3].toFixed(1) + ' s · peak ' + entry[4].toFixed(1) + ' cm / ' + entry[5].toFixed(1) + '°'
     focusVideo.src = clipUrl(entry, true)
     focusVideo.play().catch(() => {})
     $('#focus-prev').disabled = idx === 0
     $('#focus-next').disabled = idx === filtered.length - 1
+    updateStatus()
   }
 
   function closeFocus() {
+    if (focusBox.hidden) return
     focusIndex = -1
     focusVideo.pause()
     focusVideo.removeAttribute('src')
     focusVideo.load()
     focusBox.hidden = true
     grid.hidden = false
-    if (gridPlaying) {
-      inViewTiles.forEach(t => {
-        if (t.classList.contains('ready')) t.video.play().catch(() => {})
-      })
+    grid.scrollTop = scrollTop
+    if (dialog.open) {
+      for (const tile of grid.children) observer.observe(tile)
+      if (rendered < filtered.length) more.observe(grid.lastElementChild)
     }
     updateStatus()
   }
 
+  function clearGrid() {
+    stopPreviews()
+    observer.disconnect()
+    more.disconnect()
+    visible.clear()
+    grid.replaceChildren()
+    rendered = 0
+  }
+
   function buildGrid() {
-    clearAllStreams()
-    if (observer) observer.disconnect()
+    clearGrid()
     const q = searchInput.value.trim().toLowerCase()
     filtered = items.filter(entry => {
       if (activeDataset !== 'ALL' && entry[2] !== activeDataset) return false
-      if (q && !entry[0].includes(q) && !entry[1].toLowerCase().includes(q) && !entry[2].toLowerCase().includes(q)) return false
-      return true
+      return !q || entry[0].includes(q) || entry[1].toLowerCase().includes(q) || entry[2].toLowerCase().includes(q)
     })
-    grid.innerHTML = ''
-    if (!filtered.length) {
-      grid.innerHTML = '<div class="sample-empty">No matching motions.</div>'
-      updateStatus()
-      return
-    }
-    observer = new IntersectionObserver(entries => {
-      const incoming = []
-      for (const e of entries) {
-        if (!e.target.isConnected) continue
-        if (e.isIntersecting) incoming.push(e)
-        else deactivateTile(e.target)
-      }
-      incoming.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-      // Insert top-to-bottom at front of queue so visible tiles stream first
-      for (let i = incoming.length - 1; i >= 0; i--) {
-        activateTile(incoming[i].target, true)
-      }
-    }, { root: grid, rootMargin: '140px 0px' })
-
-    const frag = document.createDocumentFragment()
-    filtered.forEach((entry, idx) => {
-      const tile = document.createElement('button')
-      tile.type = 'button'
-      tile.className = 'sample-tile'
-      tile.entry = entry
-      const shortName = entry[1].replace(/^(hot3d|oakink|taco|arctic_dataset)_/i, '')
-      tile.innerHTML =
-        '<div class="sample-media">' +
-          '<video muted loop playsinline preload="none"></video>' +
-          '<div class="sample-badge"><span>#' + entry[0] + ' · ' + entry[2] + '</span><b>' + entry[4].toFixed(1) + ' cm</b></div>' +
-        '</div>' +
-        '<div class="sample-cap"><strong title="' + entry[1] + '">' + shortName + '</strong><span>' + entry[3].toFixed(1) + 's</span></div>'
-      const pos = Number(entry[0]) - 1
-      tile.querySelector('.sample-media').style.backgroundPosition =
-        (pos % 24) * 100 / 23 + '% ' + Math.floor(pos / 24) * 100 / 24 + '%'
-      tile.video = tile.querySelector('video')
-      tile.video.muted = true
-      tile.onclick = () => openFocus(idx)
-      frag.appendChild(tile)
-      observer.observe(tile)
-    })
-    grid.appendChild(frag)
+    if (filtered.length) appendBatch()
+    else grid.innerHTML = '<div class="sample-empty">No matching motions.</div>'
     grid.scrollTop = 0
     updateStatus()
   }
 
   if (typeof dialog.showModal === 'function') {
-    for (const trigger of all('[data-gallery]')) trigger.addEventListener('click', () => {
+    for (const trigger of all('[data-gallery]')) trigger.addEventListener('click', async () => {
       wall.pause()
       dialog.showModal()
-      if (!mounted) {
-        mounted = true
-        buildGrid()
-      } else if (focusBox.hidden) {
-        buildGrid()
+      statusEl.textContent = 'Loading motions…'
+      try {
+        if (typeof SAMPLES === 'undefined') await loadData(dialog.dataset.script)
+        items = SAMPLES
+        if (dialog.open) buildGrid()
+      } catch {
+        statusEl.textContent = 'Could not load. Reopen to retry.'
       }
     })
     dialog.addEventListener('close', () => {
       closeFocus()
-      clearAllStreams()
+      clearGrid()
       sync()
     })
     dialog.addEventListener('click', event => {
       if (event.target === dialog) dialog.close()
     })
   }
-
+  grid.addEventListener('scroll', previewAfterScroll, {passive: true})
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopPreviews()
+    else playVisible()
+  })
   filterBtns.forEach(btn => {
     btn.onclick = () => {
       activeDataset = btn.dataset.ds
@@ -298,11 +343,8 @@ function gallery() {
   }
   playAllBtn.onclick = () => {
     gridPlaying = !gridPlaying
-    playAllBtn.textContent = gridPlaying ? 'Pause all' : 'Play all'
-    inViewTiles.forEach(tile => {
-      if (gridPlaying) activateTile(tile)
-      else tile.video.pause()
-    })
+    if (gridPlaying) playVisible()
+    else stopPreviews()
     updateStatus()
   }
   $('#focus-close').onclick = closeFocus
@@ -328,7 +370,7 @@ function gallery() {
     render()
     if (!enabled || !inView || overlayOpen() || document.hidden) return wall.pause()
     wall.muted = true
-    wall.play().catch(error => {
+    attachVideo(wall).play().catch(error => {
       if (error.name !== 'AbortError') {
         enabled = false
         render()
@@ -453,7 +495,7 @@ function tickPlayer(key, container, examples, paint, setup) {
   }
   function start() {
     play.textContent = 'Pause'
-    clip.play().catch(error => {
+    attachVideo(clip).play().catch(error => {
       if (error.name !== 'AbortError') loop.set(false)
     })
     follow()
@@ -462,7 +504,7 @@ function tickPlayer(key, container, examples, paint, setup) {
   function seek(i) {
     loop.set(false)
     show(i)
-    clip.currentTime = (current + .001) / record.rate
+    attachVideo(clip).currentTime = (current + .001) / record.rate
   }
   function select(i, autoplay = true) {
     if (clip) pause()
@@ -785,7 +827,7 @@ function planReplay() {
   }
   const loop = autoLoop($('.decision'), () => {
     play.textContent = 'Pause'
-    movie.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+    attachVideo(movie).play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
     follow()
   }, () => {
     movie.pause()
@@ -794,7 +836,7 @@ function planReplay() {
   })
   function seek(frame) {
     loop.set(false)
-    movie.currentTime = (frame + .01) / 25
+    attachVideo(movie).currentTime = (frame + .01) / 25
     paint(frame)
   }
   play.onclick = loop.toggle
@@ -832,7 +874,7 @@ function humanoidReplays() {
   }
   function start() {
     play.textContent = 'Pause'
-    clip.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+    attachVideo(clip).play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
     follow()
   }
   const loop = autoLoop(stage, start, pause)
@@ -894,7 +936,7 @@ function scenarios() {
 
 function loopVideo(clip, threshold = .2) {
   clip.loop = true
-  const loop = autoLoop(clip, () => clip.play().catch(error => {
+  const loop = autoLoop(clip, () => attachVideo(clip).play().catch(error => {
     if (error.name !== 'AbortError') loop.set(false)
   }), () => clip.pause(), threshold)
   clip.onpause = () => { if (loop.running && clip.paused) loop.set(false) }
@@ -1161,7 +1203,7 @@ function results() {
   const range = $('#contact-frame')
   const loop = autoLoop($('.contact-test'), () => {
     play.textContent = 'Pause'
-    movie.play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
+    attachVideo(movie).play().catch(error => { if (error.name !== 'AbortError') loop.set(false) })
   }, () => {
     movie.pause()
     play.textContent = 'Play'
@@ -1169,7 +1211,7 @@ function results() {
   function seek(frame) {
     loop.set(false)
     range.value = frame
-    movie.currentTime = frame / 20
+    attachVideo(movie).currentTime = frame / 20
   }
   play.onclick = movie.onclick = loop.toggle
   movie.ontimeupdate = () => { if (loop.running) range.value = Math.floor(movie.currentTime * 20) }
@@ -1303,7 +1345,7 @@ function replay() {
     label()
     seekTo = tick
     if (movie.readyState >= 1) position()
-    else movie.preload = 'auto'
+    else attachVideo(movie).preload = 'auto'
   }
   movie.onloadedmetadata = position
   movie.onplay = () => { label(); stopCallbacks(); nextFrame() }
@@ -1316,7 +1358,7 @@ function replay() {
   movie.loop = true
   const player = movie.closest('.duo > div')
   const loop = autoLoop(player, () => {
-    movie.play().catch(error => {
+    attachVideo(movie).play().catch(error => {
       if (error.name !== 'AbortError') {
         loop.set(false)
         movie.controls = true
@@ -1344,12 +1386,14 @@ function replay() {
 prepareMedia()
 liveLab()
 gallery()
-localOptimization()
-contactModes()
-planningSteps()
+whenNear('.correction, .modes, .planning', () => {
+  localOptimization()
+  contactModes()
+  planningSteps()
+})
 planReplay()
 scenarios()
 humanoidReplays()
 prepareGraspReplay()
 results()
-replay()
+whenNear('#lift', replay)
