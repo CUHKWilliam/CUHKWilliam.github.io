@@ -102,6 +102,7 @@ main{width:min(1140px,92%);margin:auto}
 .vla-demos,.ios-demos{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:#568269 transparent;padding:10px 0}
 .research figure{margin:0;flex:0 0 min(410px,82%);scroll-snap-align:start}
 .research figure video{aspect-ratio:16/10;object-fit:contain}
+#synthesis .vla-real-camera video{aspect-ratio:5/4;width:100%;height:auto}
 .ios-demos figure{flex:1 0 42%}
 .research .ios-demos video{aspect-ratio:4/5}
 figcaption{margin-top:7px}
@@ -655,17 +656,13 @@ html:has(.film-room[open]){overflow:hidden}
     </div>
     </div>
     <div class="vla-demos" tabindex="0" aria-label="Real-robot and simulation rollouts gallery">
-    <figure>
-    <video class="research-preview" aria-label="Charger extraction on the real robot" data-poster="images/research/vla-real-charger-extraction.jpg?v=open" data-src="images/research/vla-real-charger-extraction-autoplay.mp4" muted loop playsinline preload="none"></video>
-    <figcaption>Charger extraction (Real robot)</figcaption>
+    <figure class="vla-real-camera">
+    <video class="research-preview" aria-label="Charger extraction on the real robot, head camera" data-poster="images/research/vla-real-charger-extraction.jpg?v=ego37" data-src="images/research/vla-real-charger-extraction-autoplay.mp4?v=ego37" muted loop playsinline preload="none"></video>
+    <figcaption>Charger extraction (Real robot · Head camera)</figcaption>
     </figure>
-    <figure>
-    <video class="research-preview" aria-label="Block disassembly on the real robot" data-poster="images/research/vla-real-block-disassembly.jpg?v=open" data-src="images/research/vla-real-block-disassembly-autoplay.mp4" muted loop playsinline preload="none"></video>
-    <figcaption>Block disassembly (Real robot)</figcaption>
-    </figure>
-    <figure>
-    <video class="research-preview" aria-label="Door opening on the real robot, post-trained with only 10 teleoperated demonstrations" data-poster="images/research/vla-real-door-opening.jpg?v=open" data-src="images/research/vla-real-door-opening-autoplay.mp4" muted loop playsinline preload="none"></video>
-    <figcaption>Door opening (Real robot &middot; post-trained w/ only 10 teleop demos)</figcaption>
+    <figure class="vla-real-camera">
+    <video class="research-preview" aria-label="Block disassembly on the real robot, head camera" data-poster="images/research/vla-real-block-disassembly.jpg?v=ego37" data-src="images/research/vla-real-block-disassembly-autoplay.mp4?v=ego37" muted loop playsinline preload="none"></video>
+    <figcaption>Block disassembly (Real robot · Head camera)</figcaption>
     </figure>
     <figure class="vla-ego-card">
     <video class="research-preview" aria-label="Egocentric simulation failure-guided recovery rollouts" data-poster="images/research/vla-sim-ego-recovery.jpg?v=open" data-src="images/research/vla-sim-ego-recovery-autoplay.mp4" muted loop playsinline preload="none"></video>
@@ -680,7 +677,7 @@ html:has(.film-room[open]){overflow:hidden}
     <figcaption>Simulation (6 tasks &middot; third-person)</figcaption>
     </figure>
     </div>
-    <p><a href="images/research/vla-supplementary-video.mp4">Full supplementary video</a></p>
+    <p><a href="images/research/vla-supplementary-video.mp4?v=ego37">Supplementary video · Head-camera edition</a></p>
   </td>
 </tr>
 <tr id="rove" tabindex="-1">
@@ -2088,7 +2085,7 @@ document.querySelectorAll('.vla-demos').forEach(track => {
 
 // End of gallery controls
 // Each chapter is keyed to the same route as its paper on the research map.
-const filmChapters = [{work:'geo',file:'watch-geo.mp4?v=flow-v36'}];
+const filmChapters = [{work:'geo',file:'watch-geo.mp4?v=flow-v37'}];
 function setupFilm() {
   const launch=$('.watch-film'), room=$('.film-room'), screen=$('.film-map');
   const scope=map.querySelector('.scope'), action=room.querySelector('.film-action');
