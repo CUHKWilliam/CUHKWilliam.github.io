@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation — Weiliang Tang</title>
+  <title>A Heuristically Developed Online Estimation–Optimization Architecture for High-Frequency Dexterous Manipulation — Weiliang Tang</title>
   <meta name="description" content="How we used GPT to design and tune a shared online optimizer for bimanual tracking without training a policy per demonstration.">
   <meta name="author" content="Weiliang Tang">
   <meta name="theme-color" content="#07100e">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="A GPT-Aided Heuristic Approach to High-Frequency Dexterous Manipulation">
+  <meta property="og:title" content="A Heuristically Developed Online Estimation–Optimization Architecture for High-Frequency Dexterous Manipulation">
   <meta property="og:image" content="https://cuhkwilliam.github.io/blog/high-frequency-control/bottle-54.webp">
-  <link rel="stylesheet" href="article.css?v=3">
-  <script defer src="article.js?v=3"></script>
+  <link rel="stylesheet" href="article.css?v=4">
+  <script defer src="article.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -24,7 +24,7 @@
     </header>
     <div class="heading wrap">
       <div class="tag">Robotics &nbsp; / &nbsp; Field notes &nbsp; / &nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
-      <h1>A GPT-Aided Heuristic Approach to <em>High-Frequency</em> Dexterous Manipulation</h1>
+      <h1>A Heuristically Developed Online Estimation–Optimization Architecture for <em>High-Frequency</em> Dexterous Manipulation</h1>
       <p class="deck">We used GPT to build and tune one optimizer for both hands. Every 50 milliseconds, it decides how to correct the motion as contacts change.</p>
       <p class="claim"><span><b>1</b> unified policy</span><span><b>0</b> policy training</span><span><b>0</b> RL</span></p>
     </div>
@@ -36,6 +36,22 @@
       </button>
       <button id="motion" class="motion" type="button" hidden>Play gallery</button>
     </div>
+  </div>
+
+  <div class="contents" role="navigation" aria-label="Table of contents">
+    <details>
+      <summary>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h1m3 0h10M2 9h1m3 0h10M2 14h1m3 0h10"/></svg>
+        Contents <span id="reading-section" hidden></span>
+      </summary>
+      <div class="chapters">
+        <a href="#method">Method</a>
+        <a href="#demos">Demos</a>
+        <a href="#compare">Results</a>
+        <a href="#s2">S2-steerable control</a>
+        <a href="#humanoid">Whole-body control</a>
+      </div>
+    </details>
   </div>
 
   <dialog id="gallery" data-script="samples.js" aria-labelledby="gallery-name">
@@ -84,6 +100,10 @@
       <div><strong>43.2<span>%</span></strong><span>Development success rate</span><small>7,594 / 17,580 trials · 1,465 sequences</small></div>
       <div><strong>7<span>h</span> 59<span>m</span></strong><span>Time to first report</span><small>62 messages to GPT · Simulations included</small></div>
     </div>
+    <div class="features">
+      <a href="#pipeline">Online estimator–optimizer architecture</a>
+      <a href="#s2">Agent (S2)-steerable</a>
+    </div>
     <p>Each sequence runs in four setups with three search seeds per setup. We use the <a href="#compare">CHORD tracking thresholds</a> of 15 cm and 40°.</p>
   </section>
   <div class="prose">
@@ -96,7 +116,7 @@
     <p><strong>Every 50 ms</strong>, the simulator reports the hands’ joint positions and velocities, fingertip pressures, and each object’s pose and velocity. The optimizer uses these measurements to decide how to change the reference hand motion.</p>
     <p><strong>The output</strong> is the next 50 ms of motor targets for both hands. Each hand has six wrist coordinates and 22 finger joints. For each coordinate, the command is the reference target plus a bounded correction.</p>
     <div class="equation" aria-label="Command equals reference command plus the correction chosen online"><span>u<sub>t</sub></span> = <span>u<sub>ref,t</sub></span> + <em>Δu<sub>t</sub></em></div>
-    <h2>How the optimizer finds a correction</h2>
+    <h2 id="local">How the optimizer finds a correction</h2>
     <p>Every 50 ms, the optimizer gets a new observation and plans the next movement. GPT wrote two cost functions for different decisions. The first helps each hand find a small correction near the object. The second scores what happens when we try a plan for both hands in simulation.</p>
     <p>Start with the first decision. Moving the wrist brings several fingertips closer at once, but it can also push a finger that already touches the object too hard. We want each finger to move by the right amount while keeping the correction small.</p>
     <p>For one solve, we hold the nearest surface points and normals fixed. The hand Jacobian predicts how a small wrist and finger movement changes each gap. Squaring the errors in those predictions and adding a penalty for motion gives a convex quadratic. We can solve it directly within the joint correction limits.</p>
@@ -150,7 +170,7 @@
     </details>
   </figure>
   <div class="prose">
-    <h2>Why we use a finite-state machine</h2>
+    <h2 id="fsm">Why we use a finite-state machine</h2>
     <p>The local optimizer can tell us how to close the fingers. It cannot tell us <em>when</em> to close them. Its solution assumes a fixed contact geometry. Planning when to make, maintain or break contact makes the full problem nonconvex.</p>
     <p>One fixed wrist gain cannot serve the whole grasp. Before contact, the wrist needs to bring the hand to the object. Once the grasp holds, the wrist can bring the object back to its reference path. In our controller, these two corrections use the same position error with opposite signs.</p>
     <p>We used GPT (Astra) to design a <strong>finite-state machine (FSM)</strong> that switches between these behaviors. Every 50 ms, it checks each hand’s finger gaps, contact normals and the reference motion to decide which corrections to propose.</p>
@@ -210,7 +230,7 @@
     </details>
   </figure>
   <div class="prose">
-    <h2>How model predictive control chooses a plan</h2>
+    <h2 id="mpc">How model predictive control chooses a plan</h2>
     <p>The local solver proposes a correction for each hand. Will the object actually follow the demonstration if we apply those corrections together? A movement that helps one hand can tilt the object out of the other hand’s grasp.</p>
     <p>Model predictive control (MPC) tests candidate plans for both hands in MuJoCo, usually looking 300 ms ahead and further near a lift. We start with our current estimates of mass and friction, then test the three leading plans under four more combinations. This helps us avoid plans that work only if our estimates are exactly right.</p>
     <p>We score each plan on object tracking, grip support and smoothness. We execute the first 50 ms of the lowest-cost plan, measure the result and plan again.</p>
@@ -484,7 +504,7 @@
   </figure>
 
   <div class="prose">
-    <h2>Success rate</h2>
+    <h2 id="success">Success rate</h2>
     <p>We tuned one controller on 1,465 development sequences and froze its code and parameters before evaluating 366 validation sequences. It succeeded in <strong>1,804 of 4,392 validation trials (41.1%)</strong>. Success varied considerably by task, from 7.5% on hinged objects in ARCTIC to 82.8% on single objects in OakInk2.</p>
   </div>
   <figure class="progress wide">
@@ -526,7 +546,7 @@
     <figcaption>Successful trials / attempts. Each demonstration contributes 12 trials across four setups and three search seeds. All rows use the same CHORD tracking limits of 15 cm and 40°.</figcaption>
   </figure>
   <div class="prose">
-    <h2>How robust is the policy?</h2>
+    <h2 id="robustness">How robust is the policy?</h2>
     <p>We varied the initial object position, yaw, mass and hand friction together. On validation, success fell from <strong>41.9%</strong> in the standard setup (460 / 1,098) to <strong>40.8%</strong> across three randomized setups (1,344 / 3,294). Only 86 of the 366 sequences succeeded in all 12 trials.</p>
     <p>Which changes mattered most? In a separate sensitivity study, we repeated the same 84 development sequences with three search seeds. Moving the object by 5 mm and rotating it by 3° reduced success by 5.4 percentage points. Leaving it in place and introducing the same size error in the pose measurement reduced success by <strong>12.7 points</strong>.</p>
   </div>
@@ -581,7 +601,7 @@
     <figcaption>Both versions received object pose and velocity and replanned every 50 ms. We either updated the mass and friction estimates used by MPC or held them fixed. We tested 84 development sequences with three seeds per condition. Dots show the difference in success rate, with paired 95% confidence intervals.</figcaption>
   </figure>
   <div class="prose">
-    <h2>Hand–object contact ablation</h2>
+    <h2 id="contact">Hand–object contact ablation</h2>
     <p>How often did the hands need to exert force on the object to succeed? We replayed each set of motor commands twice from the same initial state, with no replanning. In the second replay we disabled only hand–object collisions. Gravity, table contact and collisions between objects stayed active.</p>
   </div>
   <figure class="wide paired" id="contact-results">
@@ -612,8 +632,61 @@
     <figcaption>One OakInk2 validation sequence. The fingers lift the object on the left and pass through it on the right. The labels give the peak lift over the full replay.</figcaption>
   </figure>
   <div class="prose">
-    <h2>Can the controller keep up?</h2>
+    <h2 id="timing">Can the controller keep up?</h2>
     <p>At 20 Hz the controller has 50 ms to decide what to do next. In a single-stream timing test with 24 CPU threads, decisions averaged 36.4 ms and 78.8% finished within budget. The simulator waited for the planner before advancing physics. Real-time operation on hardware remains untested.</p>
+    <h2 id="s2">S2-steerable control</h2>
+    <p>The optimizer chooses a new action every 50 ms. But what if the mistake is in the assumptions it uses to choose that action? Searching more grasps won’t help it account for low friction if every value it considers is too high.</p>
+    <p>We gave GPT (Astra) a second role as a slower supervisor, or <strong>System 2 (S2)</strong>. When the hand drops an object or stops making progress, a detector flags the event. Astra reads recent observations and sends new settings while the controller keeps running. The controller picks up the new settings at the next control step and computes the motor commands itself.</p>
+    <p>The two examples below are separate from the benchmark, where we kept the controller fixed.</p>
+  </div>
+  <figure class="wide steering" aria-labelledby="s2">
+    <div class="fig-head">
+      <span class="tag">10 &nbsp; / &nbsp; S2 intervention</span>
+      <div class="grip-cases" role="group" aria-label="Steering example">
+        <button aria-pressed="true">Dropped bottle</button>
+        <button aria-pressed="false">Stuck drawer</button>
+      </div>
+    </div>
+    <div class="steering-grid">
+      <div>
+        <div id="s2-clips" tabindex="0" aria-label="Swipe or use the arrow keys to switch examples.">
+          <video muted playsinline loop preload="none" width="680" height="510" data-poster="s2-bottle.webp" data-src="s2-bottle.mp4" data-webm="s2-bottle.webm" aria-label="A bottle slips out of the hand. The hand returns to the fallen bottle, grasps it again and lifts it."></video>
+          <video hidden muted playsinline loop preload="none" width="680" height="510" data-poster="s2-drawer.webp" data-src="s2-drawer.mp4" data-webm="s2-drawer.webm" aria-label="The hand stalls on the handle, then pulls the drawer open after the force penalty changes."></video>
+        </div>
+        <div class="tick-controls">
+          <button id="s2-play" class="action">Play</button>
+          <input type="range" id="s2-time" min="0" max="1" step="0.05" value="0" aria-label="Steering replay time">
+          <time id="s2-clock">0.00 s</time>
+        </div>
+        <div class="s2-events" role="group" aria-label="Jump to a moment and pause">
+          <button>Alert <time></time></button>
+          <button>S2 update <time></time></button>
+          <button>Result <time></time></button>
+        </div>
+      </div>
+      <div class="s2-info">
+        <div class="s2-metric"><span id="s2-measure"></span><strong id="s2-value"></strong></div>
+        <div class="s2-narrative">
+          <h3 id="s2-phase"></h3>
+          <p id="s2-action"></p>
+        </div>
+        <table aria-label="Optimizer settings at this point in the simulation">
+          <thead><tr><th>Parameter</th><th>Initial</th><th>Now</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <figcaption>MuJoCo rollouts at 0.4× speed. Times show simulation seconds. Select a timestamp to pause at that point.</figcaption>
+  </figure>
+  <div class="prose">
+    <p><strong>Dropped bottle.</strong> The first grasp slipped after a 23.2 cm lift. Astra lowered the friction range and increased the grip gain. A scripted recovery routine then shifted the grasp to where the bottle landed, 16.9 cm away. The hand reached back and lifted it 58.3 cm without resetting the scene.</p>
+    <p><strong>Stuck drawer.</strong> The force penalty made MPC favor tiny pulls that barely moved the drawer. With the original settings, the drawer opened just 3.9 mm. After Astra relaxed the force penalty, it opened the full 140 mm in the same time.</p>
+    <details class="method">
+      <summary>What triggered each update and what changed?</summary>
+      <p>In these demonstrations Astra knew the test conditions and could use previously tested settings. The controller continued to run while Astra responded. Simulation ran slower than wall time, so the timestamps don’t measure model latency.</p>
+      <p><strong>Bottle.</strong> The detector saw a lift above 10 cm, then a drop below 2 cm with no fingertip readings. At 3.65 s Astra’s update changed the friction values the estimator could consider. The simulated coefficient stayed at 0.30. The update also increased the load margin from 0 to 1.25, support weight from 2.5 to 5 and retention weight from 0.55 to 1.1. Wrist tracking weight fell from 0.0471 to 0.02. At 4.75 s the recovery routine built a new approach from the measured bottle position.</p>
+      <p><strong>Drawer.</strong> The detector flagged less than 2% of the target travel over 450 ms while the drawer was under 90% open. This simplified MPC tested eight wrist speeds over 150 ms. It penalized the squared amount by which predicted wrist force exceeded a soft threshold. Raising that threshold and lowering its weight made a stronger pull worthwhile. We repeated the run with the original settings to measure how far it would travel without intervention.</p>
+    </details>
     <h2 id="humanoid">Extensible to humanoids</h2>
     <p>The wrist target lets us connect the hand optimizer to a humanoid. In the full-body version of Dex Lab, the optimizer updates the wrist target and finger commands every 20 ms. Inverse kinematics (IK) then computes targets for the seven joints of the right arm, starting from the shoulder’s current pose.</p>
     <p>On the same 20 ms cycle, RC3 HBC uses inertial and joint feedback to adjust the waist and legs for balance. When the torso shifts, IK accounts for the new shoulder pose on the next step.</p>
@@ -640,7 +713,7 @@
     <figcaption>Both views show the same PhysX rollout with RoboRiver’s V4 skin. These runs use known object geometry. The <a href="#dex-lab">interactive demo</a> uses fixed-base arm IK to avoid loading the 22 MB HBC model.</figcaption>
   </figure>
   <div class="prose">
-    <footer>
+    <footer id="notes">
       <h3>Notes and credits</h3>
       <p>The background shows an excerpt from the 592 motions selected during development. The bottle replay comes from the same collection. It uses a HOT3D reference from the <a href="https://huggingface.co/datasets/nvidia/video-to-data-robot-dexterity-task-library-and-dataset">NVIDIA Video-to-Data task library</a> with simulated Sharpa hands in MuJoCo. We used privileged object measurements and known geometry. We have yet to validate the controller on hardware.</p>
       <p>For the published RL protocol, see <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD, §4.1</a>. The <a href="https://github.com/nvidia-isaac/video_to_data/blob/main/robotic_grounding/flash_chord/src/flash_chord/evaluation/metrics.py">FlashCHORD implementation</a> has its own completion checks. The tracking tests in this post were run locally. The bottle motion also passed with the final controller settings.</p>

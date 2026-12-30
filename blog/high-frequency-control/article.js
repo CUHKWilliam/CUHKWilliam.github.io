@@ -846,19 +846,146 @@ function planReplay() {
   paint(0)
 }
 
-function humanoidReplays() {
-  const stage = $('#humanoid-clips')
-  const movies = all('#humanoid-clips video')
-  const buttons = all('.humanoid .grip-cases button')
-  const play = $('#humanoid-play')
-  const time = $('#humanoid-time')
-  const clock = $('#humanoid-clock')
+function articleContents() {
+  const menu = $('.contents details')
+  const summary = menu.querySelector('summary')
+  const links = all('.chapters a')
+  const sections = links.map(link => $(link.hash))
+  const label = $('#reading-section')
+  let current, scheduled
+  function update() {
+    scheduled = false
+    const nearEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+    const index = nearEnd ? links.length - 1 : sections.findLastIndex(section => section.getBoundingClientRect().top <= 90)
+    if (current === links[index]) return
+    current?.removeAttribute('aria-current')
+    current = links[index]
+    current?.setAttribute('aria-current', 'location')
+    label.hidden = !current
+    label.textContent = current?.textContent || ''
+  }
+  function schedule() {
+    if (!scheduled) requestAnimationFrame(update)
+    scheduled = true
+  }
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) return
+    if (menu.getBoundingClientRect().top > 40) menu.scrollIntoView({block: 'start'})
+    current?.scrollIntoView({block: 'nearest'})
+  })
+  document.addEventListener('click', event => {
+    if (menu.open && (!menu.contains(event.target) || event.target.closest('a'))) menu.open = false
+  })
+  document.addEventListener('keydown', event => {
+    if (menu.open && event.key === 'Escape') {
+      menu.open = false
+      summary.focus({preventScroll: true})
+    }
+  })
+  window.addEventListener('scroll', schedule, {passive: true})
+  window.addEventListener('resize', schedule)
+  update()
+}
+
+// Recorded every 50 ms of simulation time, in cm for the bottle and mm for the drawer.
+const steeringCases = [
+  {
+    measure: 'Bottle lift', unit: 'cm', alert: 3.05, apply: 3.65, end: 9.55,
+    points: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0,0,0,0,0,0,0.1,0.1,0.1,0.1,0.2,0.2,0.8,1.3,2.1,3,4.3,6.1,8.9,12,15,17.7,19.9,21.8,23.2,22.5,19.4,13.9,5.9,1,0.3,1.1,1.5,1.7,1.9,2,1.8,1.6,1.3,0.8,-0.1,0.7,0.8,0.3,0.2,0.5,0.5,0.3,0.1,0.2,0.2,0.4,0.3,0.1,0.1,0.1,0.1,0.1,0.1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.2,0.1,0,0,0.1,0.1,0.1,0.4,1,1.9,3,4.3,6.3,8.9,12.1,15.2,18.1,20.6,23,25.2,27.3,29.6,31.8,34,35.8,37.5,39.2,40.7,42,43.2,44.3,45.3,46.4,47.5,48.5,49.5,50.4,51.3,52.1,52.7,53.6,54.8,56.1,57.1,57.7,58.1,58.3,58.4,58.4,58.3,58.1,58.2,58.4,58.4,58.3,58.3,58.3,58.3,58.3,58.3],
+    parameters: [
+      ['Friction range', '0.805–1.495', '0.15–0.55'],
+      ['Pressure weight', '2.3', '5'],
+      ['Grip gain', '0.98', '1.40']
+    ],
+    initial: ['First lift', 'The planner assumes a high-friction grip. The fingers close and begin to lift.'],
+    alertMessage: ['The bottle slips', 'The bottle is back on the table. The fingertips have lost contact, triggering a drop alert.'],
+    update: ['S2 changes the grasp', 'The new friction range includes slippery surfaces. The controller can plan for a firmer grip.'],
+    recovery: ['Reaching back', 'The bottle landed 16.9 cm away. The recovery routine moves the grasp target to its new position.'],
+    result: ['Back in hand', 'The second grasp lifts the bottle 58.3 cm above its starting height.']
+  },
+  {
+    measure: 'Drawer travel', unit: 'mm', alert: 1.15, apply: 3.45, end: 5.15,
+    points: [0,0,0,0,0,0,0,0,0,0,0,0,0,0.1,0.1,0.1,0.2,0.2,0.3,0.3,0.4,0.4,0.4,0.5,0.5,0.6,0.6,0.7,0.7,0.7,0.8,0.8,0.9,0.9,1,1,1,1.1,1.1,1.2,1.2,1.3,1.3,1.3,1.4,1.4,1.5,1.5,1.6,1.6,1.7,1.7,1.7,1.8,1.8,1.9,1.9,2,2,2,2.1,2.1,2.2,2.2,2.3,2.3,2.3,2.4,2.4,2.5,2.7,6.3,14.5,24.1,32.3,38.9,44.9,51.5,58.6,66,73.2,80.1,87,93.9,100.9,108,115,122,128.7,134.2,137.4,138.4,138.7,139.1,139.6,139.9,140,140,140,140,140,140,140,140],
+    parameters: [
+      ['Force threshold', '2 N', '9 N'],
+      ['Penalty weight', '0.30', '0.008'],
+      ['Speed (m/s)', '0.156', '0.140']
+    ],
+    initial: ['First pull', 'The hand hooks the handle. The planner penalizes any predicted wrist force above 2 N.'],
+    alertMessage: ['The drawer stalls', 'The handle barely moves. Each useful pull costs more in force penalties than it gains in progress.'],
+    update: ['S2 relaxes the penalty', 'The penalty now starts at 9 N and carries less weight. MPC chooses a stronger pull.'],
+    result: ['Fully open', 'The drawer traveled 140 mm. With the initial settings it moved only 3.9 mm in the same time.']
+  }
+]
+
+function steeringReadout() {
+  const playbackSpeed = .4
+  const info = $('.s2-info')
+  const body = info.querySelector('tbody')
+  const jumps = all('.s2-events button')
+  let active, phase, sample
+  return (index, videoTime) => {
+    const data = steeringCases[index]
+    const seconds = Math.min(videoTime * playbackSpeed, data.end)
+    const tick = Math.min(data.points.length - 1, Math.floor(seconds * 20 + .0001))
+    if (data === active && tick === sample) return seconds
+    sample = tick
+    if (active !== data) {
+      active = data
+      phase = null
+      $('#s2-measure').textContent = data.measure
+      body.replaceChildren()
+      for (const [name, value] of data.parameters) {
+        const row = body.insertRow()
+        const heading = document.createElement('th')
+        heading.scope = 'row'
+        heading.textContent = name
+        row.append(heading)
+        row.insertCell().textContent = value
+        row.insertCell()
+      }
+      jumps.forEach((button, i) => {
+        const instant = [data.alert, data.apply, data.end][i]
+        button.dataset.seek = instant / playbackSpeed
+        button.querySelector('time').textContent = instant.toFixed(2) + ' s'
+      })
+    }
+    $('#s2-value').textContent = data.points[tick].toFixed(1) + ' ' + data.unit
+    const t = tick / 20
+    const next = t >= data.end ? 'result' : data.recovery && t >= 4.75 ? 'recovery'
+      : t >= data.apply ? 'update' : t >= data.alert ? 'alertMessage' : 'initial'
+    if (next === phase) return seconds
+    phase = next
+    const updated = t >= data.apply
+    info.dataset.phase = phase
+    info.toggleAttribute('data-updated', updated)
+    $('#s2-phase').textContent = data[phase][0]
+    $('#s2-action').textContent = data[phase][1]
+    data.parameters.forEach((row, i) => { body.rows[i].cells[2].textContent = row[updated ? 2 : 1] })
+    jumps.forEach((button, i) => {
+      if (i === (phase === 'result' ? 2 : updated ? 1 : phase === 'alertMessage' ? 0 : -1)) button.setAttribute('aria-current', 'step')
+      else button.removeAttribute('aria-current')
+    })
+    return seconds
+  }
+}
+
+function taskReplays(key, readings) {
+  const stage = $('#' + key + '-clips')
+  const movies = Array.from(stage.querySelectorAll('video'))
+  const figure = stage.closest('figure')
+  const buttons = Array.from(figure.querySelectorAll('.grip-cases button'))
+  const play = $('#' + key + '-play')
+  const time = $('#' + key + '-time')
+  const clock = $('#' + key + '-clock')
+  let pendingSeek = null
   let index = 0
   let clip = movies[index]
   let request
   function paint() {
     time.value = clip.currentTime
-    clock.textContent = clip.currentTime.toFixed(2) + ' s'
+    const seconds = readings ? readings(index, clip.currentTime) : clip.currentTime
+    clock.textContent = seconds.toFixed(2) + ' s'
   }
   function follow() {
     paint()
@@ -877,6 +1004,7 @@ function humanoidReplays() {
   const loop = autoLoop(stage, start, pause)
   function select(i) {
     pause()
+    pendingSeek = null
     index = (i + movies.length) % movies.length
     movies.forEach((v, j) => {
       v.hidden = j !== index
@@ -896,16 +1024,30 @@ function humanoidReplays() {
       if (v !== clip) return
       time.max = v.duration
       time.disabled = false
+      if (pendingSeek !== null) seek(pendingSeek)
+      else paint()
     }
     buttons[i].onclick = () => select(i)
   })
   play.onclick = loop.toggle
-  time.oninput = () => {
+  function seek(seconds) {
     loop.set(false)
-    clip.currentTime = Number(time.value)
+    if (!clip.readyState) {
+      pendingSeek = seconds
+      clip.preload = 'auto'
+      attachVideo(clip)
+      return
+    }
+    pendingSeek = null
+    clip.currentTime = seconds
     paint()
   }
+  time.oninput = () => seek(Number(time.value))
+  figure.querySelectorAll('.s2-events button').forEach(button => {
+    button.onclick = () => seek(Number(button.dataset.seek))
+  })
   bindSwipe(stage, delta => select(index + delta))
+  paint()
 }
 
 function scenarios() {
@@ -1023,11 +1165,12 @@ function prepareGraspReplay() {
   }
   button.onclick = load
   if (!saveBandwidth) {
+    // Preload from below only. Expanding this figure above #pipeline would displace the diagram.
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
       load()
-    }, {rootMargin: '400px 0px'})
+    }, {rootMargin: '-50px 0px 400px'})
     observer.observe($('#pen'))
   }
 }
@@ -1390,7 +1533,9 @@ whenNear('.correction, .modes, .planning', () => {
 })
 planReplay()
 scenarios()
-humanoidReplays()
+articleContents()
+taskReplays('s2', steeringReadout())
+taskReplays('humanoid')
 prepareGraspReplay()
 results()
 whenNear('#lift', replay)
