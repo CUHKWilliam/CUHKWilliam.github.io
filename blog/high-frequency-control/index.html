@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A Heuristically Developed Online Estimation–Optimization Architecture for High-Frequency Dexterous Manipulation — Weiliang Tang</title>
-  <meta name="description" content="How we used GPT to design and tune a shared online optimizer for bimanual tracking without training a policy per demonstration.">
+  <meta name="description" content="How we used an AGENT to design and tune a shared online optimizer for bimanual tracking without training a policy per demonstration.">
   <meta name="author" content="Weiliang Tang">
   <meta name="theme-color" content="#07100e">
   <meta property="og:type" content="article">
@@ -25,7 +25,7 @@
     <div class="heading wrap">
       <div class="tag">Robotics &nbsp; / &nbsp; Field notes &nbsp; / &nbsp; <time datetime="2026-12-29">29 Dec 2026</time></div>
       <h1>A Heuristically Developed Online Estimation–Optimization Architecture for <em>High-Frequency</em> Dexterous Manipulation</h1>
-      <p class="deck">We used GPT to build and tune one optimizer for both hands. Every 50 milliseconds, it decides how to correct the motion as contacts change.</p>
+      <p class="deck">We used a Frontier LLM to build and tune one optimizer for both hands. Every 50 milliseconds, it decides how to correct the motion as contacts change.</p>
       <p class="claim"><span><b>1</b> unified policy</span><span><b>0</b> policy training</span><span><b>0</b> RL</span></p>
     </div>
     <div class="hero-end wrap">
@@ -98,7 +98,7 @@
     <div class="numbers">
       <div><strong>41.1<span>%</span></strong><span>Validation success rate</span><small>1,804 / 4,392 trials · 366 sequences</small></div>
       <div><strong>43.2<span>%</span></strong><span>Development success rate</span><small>7,594 / 17,580 trials · 1,465 sequences</small></div>
-      <div><strong>7<span>h</span> 59<span>m</span></strong><span>Time to first report</span><small>62 messages to GPT · Simulations included</small></div>
+      <div><strong>7<span>h</span> 59<span>m</span></strong><span>Time to first report</span><small>62 messages to the AGENT · Simulations included</small></div>
     </div>
     <div class="features">
       <a href="#pipeline">Online estimator–optimizer architecture</a>
@@ -108,8 +108,8 @@
   </section>
   <div class="prose">
     <p>Reinforcement learning methods such as <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD</a> and <a href="https://arxiv.org/html/2505.24853v1#A2.SS1">DexMachina</a> train a separate tracking policy for each bimanual demonstration, with CHORD reporting about two hours of training per sequence on a single L40S GPU.</p>
-    <p><strong>Can GPT design a single online optimizer that tracks diverse dexterous manipulation trajectories without any policy training?</strong></p>
-    <p>We used GPT to design the contact states and transition rules, write the optimizer and refine its costs against simulation failures. We then froze the code and parameters. The same controller runs locally on each new demonstration without calling GPT.</p>
+    <p><strong>Can an AGENT design a single online optimizer that tracks diverse dexterous manipulation trajectories without any policy training?</strong></p>
+    <p>We used the AGENT to design the contact states and transition rules, write the optimizer and refine its costs against simulation failures. We then froze the code and parameters. The same controller runs locally on each new demonstration without calling the AGENT.</p>
     <h2 id="method">What does the optimizer have to solve?</h2>
     <p>The goal is to make an object follow the position and orientation shown in a demonstration. We can command the two hands. We cannot command the object directly. Its motion depends on how the fingers make contact, push and release.</p>
     <p><strong>Before the run</strong>, we give the optimizer a reference trajectory for both hands and the objects, including future targets. We also supply the hand model and the objects’ collision meshes.</p>
@@ -117,7 +117,7 @@
     <p><strong>The output</strong> is the next 50 ms of motor targets for both hands. Each hand has six wrist coordinates and 22 finger joints. For each coordinate, the command is the reference target plus a bounded correction.</p>
     <div class="equation" aria-label="Command equals reference command plus the correction chosen online"><span>u<sub>t</sub></span> = <span>u<sub>ref,t</sub></span> + <em>Δu<sub>t</sub></em></div>
     <h2 id="local">How the optimizer finds a correction</h2>
-    <p>Every 50 ms, the optimizer gets a new observation and plans the next movement. GPT wrote two cost functions for different decisions. The first helps each hand find a small correction near the object. The second scores what happens when we try a plan for both hands in simulation.</p>
+    <p>Every 50 ms, the optimizer gets a new observation and plans the next movement. The AGENT wrote two cost functions for different decisions. The first helps each hand find a small correction near the object. The second scores what happens when we try a plan for both hands in simulation.</p>
     <p>Start with the first decision. Moving the wrist brings several fingertips closer at once, but it can also push a finger that already touches the object too hard. We want each finger to move by the right amount while keeping the correction small.</p>
     <p>For one solve, we hold the nearest surface points and normals fixed. The hand Jacobian predicts how a small wrist and finger movement changes each gap. Squaring the errors in those predictions and adding a penalty for motion gives a convex quadratic. We can solve it directly within the joint correction limits.</p>
     <h3 class="example"><span>Example 1</span> A new contact problem every 50 ms</h3>
@@ -159,7 +159,7 @@
     </div>
     <figcaption>0.3× speed · At each step, orange shows the cost of keeping the previous correction. Green shows the cost after the local solve. The video shows the motion that resulted from the full controller’s choice. Pause or step through one decision at a time.</figcaption>
     <details class="method" id="cost-method">
-      <summary>How GPT designed the local cost · Live breakdown</summary>
+      <summary>How the AGENT designed the local cost · Live breakdown</summary>
       <p>Compare how far each finger should move toward the surface with how far the hand Jacobian predicts it will move. Negative changes close the gap. The table follows the current control step. Distances are in millimeters.</p>
       <div class="tick-table" id="contact-terms"></div>
       <p><strong>Local cost = Σ wᵢ (predicted changeᵢ − requested changeᵢ)² + 9‖z‖².</strong> Before solving, both the predicted change and the correction <i>z</i> are zero. After solving, the last column sums to the gap penalty. Add the motion penalty to obtain the total.</p>
@@ -173,7 +173,7 @@
     <h2 id="fsm">Why we use a finite-state machine</h2>
     <p>The local optimizer can tell us how to close the fingers. It cannot tell us <em>when</em> to close them. Its solution assumes a fixed contact geometry. Planning when to make, maintain or break contact makes the full problem nonconvex.</p>
     <p>One fixed wrist gain cannot serve the whole grasp. Before contact, the wrist needs to bring the hand to the object. Once the grasp holds, the wrist can bring the object back to its reference path. In our controller, these two corrections use the same position error with opposite signs.</p>
-    <p>We used GPT (Astra) to design a <strong>finite-state machine (FSM)</strong> that switches between these behaviors. Every 50 ms, it checks each hand’s finger gaps, contact normals and the reference motion to decide which corrections to propose.</p>
+    <p>We used the AGENT to design a <strong>finite-state machine (FSM)</strong> that switches between these behaviors. Every 50 ms, it checks each hand’s finger gaps, contact normals and the reference motion to decide which corrections to propose.</p>
     <p><strong>Approach</strong> skips the contact solve so the fingers stay free to reach around the object. <strong>Engage</strong> turns on the solve to close the gaps and uses a positive wrist gain. <strong>Carry</strong> keeps the same local objective and reverses the gain. The tracking cost and its weights stay fixed across states.</p>
     <h3 class="example"><span>Example 2</span> When does the hand switch to Carry?</h3>
     <p>With the brush, the fingers need two steps in Engage before they can carry it. On the bowl, they already pinch the rim and skip Engage. As the eraser reaches the tray, the optimizer briefly assigns the hand to the stationary tray. It switches the contact solve off for five steps, then back on when it tracks the eraser again.</p>
@@ -222,7 +222,7 @@
     </div>
     <figcaption>0.1× speed · Green fingers are within 1.2 mm of the assigned object. Highlighted rows show the previous and new values at each switch. Select a state to pause at its first step. Dimmed states do not occur in this clip. ¹ Position feedback candidate. ² Pose feedback candidate.</figcaption>
     <details class="method" id="fsm-method">
-      <summary>GPT’s transition rules and candidate parameters</summary>
+      <summary>The AGENT’s transition rules and candidate parameters</summary>
       <p><strong>When to switch.</strong> The controller checks whether the reference calls for object motion now or in the next seven steps. If it does, nearby contact can trigger Engage. To enter Carry, two or more fingers must be within 1.2 mm, their normals must span more than 84.26°, and position error must be below 50 mm. Once in Carry, the angle test relaxes so a rolling grasp can continue.</p>
       <p><strong>Approach.</strong> Each contact candidate keeps 93% of the previous correction. Once the solve is active, the first candidate adds the local solution to the previous correction. The second also applies wrist feedback to the observed position minus reference position, clipped to ±17 mm per axis before applying the gain.</p>
       <p><strong>Pose candidate.</strong> A third candidate also accounts for object rotation. Its pose gain is 0.65 × 0.85 in Engage and 0.65 × 0.48 in Carry. In Engage it moves from reference toward observation. In Carry it moves from observation toward reference. The rotation vector is capped at 0.105 rad and the wrist adjustment at ±19 mm and ±0.115 rad per axis.</p>
@@ -313,8 +313,8 @@
   </figure>
   <div class="prose">
     <details class="method" id="plan-method">
-      <summary>How GPT designed the rollout cost · All 12 terms</summary>
-      <p>A hand can close every gap and still let the object slip. The cost GPT wrote for MPC checks the predicted object trajectory, grip support and motion of both hands. At 2.05 s in the bottle replay, the planner looked 12 steps (600 ms) ahead and selected plan A. The table shows each term’s contribution after weighting, averaging across hands and adjusting for risk across physics models.</p>
+      <summary>How the AGENT designed the rollout cost · All 12 terms</summary>
+      <p>A hand can close every gap and still let the object slip. The cost the AGENT wrote for MPC checks the predicted object trajectory, grip support and motion of both hands. At 2.05 s in the bottle replay, the planner looked 12 steps (600 ms) ahead and selected plan A. The table shows each term’s contribution after weighting, averaging across hands and adjusting for risk across physics models.</p>
       <div id="plan-terms" class="tick-table">
         <div><span>Term</span><span>Contribution × 10⁶</span></div>
         <div><span>Object position</span><b>117.388</b></div>
@@ -339,13 +339,13 @@
     <p>Our controller needs to know where the object is and how it will move when the fingers apply force. The sensors give us only part of that information.</p>
     <p>The <strong>local optimizer</strong> needs the object’s pose to calculate the gap between each finger and the surface. A few millimeters of pose error can make a finger appear to be touching when it is still in the air. The <strong>FSM</strong> uses those same gaps to decide when to switch from closing the grasp to carrying the object.</p>
     <p><strong>MPC</strong> starts from that pose and also needs mass, inertia and friction to predict what happens next. In the <a href="#forecast-detail" id="open-forecast">bottle forecasts</a>, the same commands in plan C lifted the bottle under one set of estimates and dropped it under another.</p>
-    <p>We estimate what each setup leaves unobserved. In the bimanual evaluation, the simulator reports the object’s pose but hides its physical properties. In the humanoid experiment, we have to recover the pose itself from contact and head-camera RGB-D images. We designed both estimators with GPT.</p>
+    <p>We estimate what each setup leaves unobserved. In the bimanual evaluation, the simulator reports the object’s pose but hides its physical properties. In the humanoid experiment, we have to recover the pose itself from contact and head-camera RGB-D images. We designed both estimators with the AGENT.</p>
 
     <h3 class="example"><span>Example 4</span> Lifting a bottle with unknown mass and friction</h3>
     <p>MPC used five models to choose a command. To learn from the command we actually sent, the estimator runs it through nine combinations of mass and friction. Each predicts the next 50 ms of motion. We interpolate between those predictions to score 15 possible masses across 11 friction levels.</p>
     <p>Look at the 50 ms ending at 2.05 s. The lightest model predicts 4.86 mm of upward motion, more than twice the measured 2.22 mm. The 270 g model comes much closer at 2.63 mm. The estimator gives it more weight. The estimated mean is 282.3 g. After rounding the mass scale, MPC uses 283.5 g. The next command lifts the bottle 9.60 mm. At 2.10 s, MPC updates its model to 278.1 g and compares new plans.</p>
     <details class="method" id="estimator-method">
-      <summary>Full algorithm · Mass and friction estimation designed with GPT</summary>
+      <summary>Full algorithm · Mass and friction estimation designed with the AGENT</summary>
       <p><strong>1. Initialize the estimates.</strong> Keep a distribution over mass for each freely moving object and one distribution over grip friction shared by the hands. In this replay, the nominal values are 270 g and a friction coefficient of 1.15. The mass scale ranges from 0.70 to 1.54 in steps of 0.06. The nominal scale of 1 gets 20% of the weight. Split 50% equally below it and 30% equally above. Friction scales run from 0.70 to 1.30 in steps of 0.06 with equal weights.</p>
       <p><strong>2. Predict the same command nine ways.</strong> Start from the measured state. Cross the low, nominal and high mass scales with the three corresponding friction levels. Scale inertia with mass and keep the geometry fixed. Save each predicted pose and velocity at the end of the command.</p>
       <p><strong>3. Compare with the next observation.</strong> Subtract the measured position, orientation quaternion, linear velocity and angular velocity from each prediction. Align quaternion signs first. Divide the four groups of differences by 2.5 mm, 0.020, 0.072 m/s and 0.75 rad/s respectively. For an articulated object with one hinge, include angle and speed differences scaled by 0.045 rad and 0.85 rad/s.</p>
@@ -391,7 +391,7 @@
     <p>While opposing fingers hold the object, the tracker uses fingertip forces and joint readings to predict its pose every 20 ms. Every 40 ms, a new head-camera RGB-D frame lets it correct that prediction by fitting the model to the visible surface.</p>
     <p>At 1.16 s, the camera sees 390 points on the pen. If we keep the previous pose, those points miss the model surface by 1.10 mm on average. Moving the model with the hand brings the gap down to 0.032 mm. Fitting it to the new depth points reduces the gap to 0.006 mm. Try the same three steps on the spoon and cube.</p>
     <details class="method" id="pose-method">
-      <summary>Full algorithm · Contact and RGB-D pose tracking designed with GPT</summary>
+      <summary>Full algorithm · Contact and RGB-D pose tracking designed with the AGENT</summary>
       <p><strong>1. Check the grasp every 20 ms.</strong> Read the joint encoders and compute the wrist and fingertip positions. Require at least 0.1 N on the thumb and on one other finger. When the grasp first meets this condition, save the estimated object pose relative to the wrist. Clear that relation on release or loss of support.</p>
       <p><strong>2. Predict the pose.</strong> While the grasp holds, apply the current wrist transform to the saved relative pose. For a shaft, also measure how the finger pads moved relative to the wrist. Average the thumb displacement with the mean displacement of the opposing pads that stayed loaded. Add this midpoint shift to the predicted position so that symmetric squeezing cancels out. Without a supported grasp, start from the last pose.</p>
       <p><strong>3. Read the head camera every 40 ms.</strong> Project the last estimate into the calibrated image and take a 96 × 96 crop. Keep object-colored pixels with valid depth. For each, multiply the unit camera ray by its measured range and transform the point into the robot’s workspace. At least six points are required for a fit.</p>
@@ -636,7 +636,7 @@
     <p>At 20 Hz the controller has 50 ms to decide what to do next. In a single-stream timing test with 24 CPU threads, decisions averaged 36.4 ms and 78.8% finished within budget. The simulator waited for the planner before advancing physics. Real-time operation on hardware remains untested.</p>
     <h2 id="s2">S2-steerable control</h2>
     <p>The optimizer chooses a new action every 50 ms. But what if the mistake is in the assumptions it uses to choose that action? Searching more grasps won’t help it account for low friction if every value it considers is too high.</p>
-    <p>We gave GPT (Astra) a second role as a slower supervisor, or <strong>System 2 (S2)</strong>. When the hand drops an object or stops making progress, a detector flags the event. Astra reads recent observations and sends new settings while the controller keeps running. The controller picks up the new settings at the next control step and computes the motor commands itself.</p>
+    <p>We gave the AGENT a second role as a slower supervisor, or <strong>System 2 (S2)</strong>. When the hand drops an object or stops making progress, a detector flags the event. The AGENT reads recent observations and sends new settings while the controller keeps running. The controller picks up the new settings at the next control step and computes the motor commands itself.</p>
     <p>The two examples below are separate from the benchmark, where we kept the controller fixed.</p>
   </div>
   <figure class="wide steering" aria-labelledby="s2">
@@ -679,12 +679,12 @@
     <figcaption>MuJoCo rollouts at 0.4× speed. Times show simulation seconds. Select a timestamp to pause at that point.</figcaption>
   </figure>
   <div class="prose">
-    <p><strong>Dropped bottle.</strong> The first grasp slipped after a 23.2 cm lift. Astra lowered the friction range and increased the grip gain. A scripted recovery routine then shifted the grasp to where the bottle landed, 16.9 cm away. The hand reached back and lifted it 58.3 cm without resetting the scene.</p>
-    <p><strong>Stuck drawer.</strong> The force penalty made MPC favor tiny pulls that barely moved the drawer. With the original settings, the drawer opened just 3.9 mm. After Astra relaxed the force penalty, it opened the full 140 mm in the same time.</p>
+    <p><strong>Dropped bottle.</strong> The first grasp slipped after a 23.2 cm lift. The AGENT lowered the friction range and increased the grip gain. A scripted recovery routine then shifted the grasp to where the bottle landed, 16.9 cm away. The hand reached back and lifted it 58.3 cm without resetting the scene.</p>
+    <p><strong>Stuck drawer.</strong> The force penalty made MPC favor tiny pulls that barely moved the drawer. With the original settings, the drawer opened just 3.9 mm. After the AGENT relaxed the force penalty, it opened the full 140 mm in the same time.</p>
     <details class="method">
       <summary>What triggered each update and what changed?</summary>
-      <p>In these demonstrations Astra knew the test conditions and could use previously tested settings. The controller continued to run while Astra responded. Simulation ran slower than wall time, so the timestamps don’t measure model latency.</p>
-      <p><strong>Bottle.</strong> The detector saw a lift above 10 cm, then a drop below 2 cm with no fingertip readings. At 3.65 s Astra’s update changed the friction values the estimator could consider. The simulated coefficient stayed at 0.30. The update also increased the load margin from 0 to 1.25, support weight from 2.5 to 5 and retention weight from 0.55 to 1.1. Wrist tracking weight fell from 0.0471 to 0.02. At 4.75 s the recovery routine built a new approach from the measured bottle position.</p>
+      <p>In these demonstrations, the AGENT knew the test conditions and could use previously tested settings. The controller continued to run while it responded. Simulation ran slower than wall time, so the timestamps don’t measure model latency.</p>
+      <p><strong>Bottle.</strong> The detector saw a lift above 10 cm, then a drop below 2 cm with no fingertip readings. At 3.65 s, the AGENT’s update changed the friction values the estimator could consider. The simulated coefficient stayed at 0.30. The update also increased the load margin from 0 to 1.25, support weight from 2.5 to 5 and retention weight from 0.55 to 1.1. Wrist tracking weight fell from 0.0471 to 0.02. At 4.75 s the recovery routine built a new approach from the measured bottle position.</p>
       <p><strong>Drawer.</strong> The detector flagged less than 2% of the target travel over 450 ms while the drawer was under 90% open. This simplified MPC tested eight wrist speeds over 150 ms. It penalized the squared amount by which predicted wrist force exceeded a soft threshold. Raising that threshold and lowering its weight made a stronger pull worthwhile. We repeated the run with the original settings to measure how far it would travel without intervention.</p>
     </details>
     <h2 id="humanoid">Extensible to humanoids</h2>
