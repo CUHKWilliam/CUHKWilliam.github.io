@@ -6,7 +6,7 @@
   </defs>
   <rect width="362" height="635" rx="13" fill="#0e1c19"/>
   <text x="20" y="26" class="key">BEFORE THE RUN</text>
-  <text x="20" y="50">AGENT + engineer design the FSM and costs.</text>
+  <text x="20" y="50">Agent + engineer design the FSM and costs.</text>
   <path d="M20 69H342" stroke="#355149"/>
   <text x="20" y="94" class="key">ONLINE · 20 HZ</text>
   <text x="20" y="117">Reference motion + collision geometry</text>

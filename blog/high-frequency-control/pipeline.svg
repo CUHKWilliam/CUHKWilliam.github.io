@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1096 470" fill="none" role="img" aria-labelledby="title desc">
   <title id="title">The online estimator and optimizer</title>
-  <desc id="desc">The AGENT and the engineer design the controller in advance. A reference trajectory and collision model guide an estimator and optimizer. Only the first interval of the chosen action reaches the executing simulator. Fresh measurements close the loop.</desc>
+  <desc id="desc">The agent and the engineer design the controller in advance. A reference trajectory and collision model guide an estimator and optimizer. Only the first interval of the chosen action reaches the executing simulator. Fresh measurements close the loop.</desc>
   <defs>
     <marker id="arrow" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#bcf89e" stroke-width="1.4" stroke-linejoin="round"/></marker>
     <marker id="input" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#9dbfb2" stroke-width="1.3"/></marker>
@@ -12,7 +12,7 @@
   </defs>
   <rect width="1096" height="470" rx="18" fill="#0e1c19"/>
   <text x="35" y="40" class="upper">BEFORE THE RUN</text>
-  <text x="218" y="40" class="chip">AGENT + engineer</text>
+  <text x="218" y="40" class="chip">Agent + engineer</text>
   <text x="386" y="40">Design the contact FSM, tune costs and review failures.</text>
   <path d="M34 66H1062" stroke="#2c403b"/>
   <text x="35" y="106" class="upper">ONLINE · 20 HZ</text>
