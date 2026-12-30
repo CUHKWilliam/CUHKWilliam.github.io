@@ -2,32 +2,32 @@
   <title id="title">The online estimator and optimizer</title>
   <desc id="desc">The agent and the engineer design the controller in advance. A reference trajectory and collision model guide an estimator and optimizer. Only the first interval of the chosen action reaches the executing simulator. Fresh measurements close the loop.</desc>
   <defs>
-    <marker id="arrow" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#bcf89e" stroke-width="1.4" stroke-linejoin="round"/></marker>
-    <marker id="input" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#9dbfb2" stroke-width="1.3"/></marker>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#13784f" stroke-width="1.4" stroke-linejoin="round"/></marker>
+    <marker id="input" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5 0 7" stroke="#8b9298" stroke-width="1.3"/></marker>
     <style>
-      text{font:16px system-ui,sans-serif;fill:#bdd1c9} .upper{font:600 13px ui-monospace,monospace;letter-spacing:1.3px;fill:#bcf89e}
-      .name{font-weight:600;font-size:23px;fill:#f3f8f3;letter-spacing:-.55px}.small{font-size:14px;fill:#a8beb5}
-      .chip{font-weight:500;font-size:16px;fill:#e3f1e9}.phase{font-weight:600;fill:#bcf89e}
+      text{font:16px Inter,"Helvetica Neue",Arial,sans-serif;fill:#4f555b} .upper{font:600 14px Inter,"Helvetica Neue",Arial,sans-serif;fill:#17191b}
+      .name{font-weight:600;font-size:23px;fill:#17191b;letter-spacing:-.55px}.small{font-size:14px;fill:#6d747a}
+      .chip{font-weight:500;font-size:16px;fill:#17191b}.phase{font-weight:600;fill:#13784f}
     </style>
   </defs>
-  <rect width="1096" height="470" rx="18" fill="#0e1c19"/>
-  <text x="35" y="40" class="upper">BEFORE THE RUN</text>
+  <rect width="1096" height="470" rx="18" fill="#ffffff"/>
+  <text x="35" y="40" class="upper">Before the run</text>
   <text x="218" y="40" class="chip">Agent + engineer</text>
   <text x="386" y="40">Design the contact FSM, tune costs and review failures.</text>
-  <path d="M34 66H1062" stroke="#2c403b"/>
-  <text x="35" y="106" class="upper">ONLINE · 20 HZ</text>
-  <path d="M401 130H708V147" stroke="#9dbfb2" stroke-dasharray="4 4" stroke-width="1.5" marker-end="url(#input)"/>
-  <path d="M401 130V164" stroke="#9dbfb2" stroke-dasharray="4 4" stroke-width="1.5" marker-end="url(#input)"/>
-  <rect x="319" y="82" width="472" height="46" rx="23" fill="#192d29" stroke="#34524a"/>
+  <path d="M34 66H1062" stroke="#e6e8ea"/>
+  <text x="35" y="106" class="upper">Online · 20 Hz</text>
+  <path d="M401 130H708V147" stroke="#8b9298" stroke-dasharray="4 4" stroke-width="1.5" marker-end="url(#input)"/>
+  <path d="M401 130V164" stroke="#8b9298" stroke-dasharray="4 4" stroke-width="1.5" marker-end="url(#input)"/>
+  <rect x="319" y="82" width="472" height="46" rx="23" fill="#f6f7f7" stroke="#e6e8ea"/>
   <text x="555" y="111" class="chip" text-anchor="middle">Reference motion + collision geometry</text>
-  <g stroke="#39534b" fill="#122521">
+  <g stroke="#d5d8db" fill="#ffffff">
     <rect x="35" y="171" width="190" height="180" rx="13"/>
     <rect x="275" y="171" width="212" height="180" rx="13"/>
-    <rect x="537" y="153" width="288" height="216" rx="13" fill="#193125" stroke="#709b69"/>
+    <rect x="537" y="153" width="288" height="216" rx="13" fill="#ecf6f1" stroke="#8cc7ad"/>
     <rect x="875" y="171" width="186" height="180" rx="13"/>
   </g>
-  <g stroke="#bcf89e" stroke-width="2" marker-end="url(#arrow)"><path d="M230 261H267"/><path d="M492 261H529"/><path d="M830 261H867"/></g>
-  <g stroke="#bcf89e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke="#13784f" stroke-width="2" marker-end="url(#arrow)"><path d="M230 261H267"/><path d="M492 261H529"/><path d="M830 261H867"/></g>
+  <g stroke="#13784f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
     <path d="M55 209H63L69 193 76 218 82 200 86 209H96"/>
     <path d="M297 211Q305 211 310 199T324 199 337 211 M317 191V217" />
     <path d="M897 206H932M921 196L932 206 921 216"/>
@@ -42,7 +42,7 @@
   <text x="559" y="343" class="phase">Up to 300 ms ahead</text>
   <text x="895" y="250" class="name">Execute</text>
   <text x="895" y="279">Send the first</text><text x="895" y="302" class="phase">50 ms</text><text x="895" y="325">to the hands</text>
-  <path d="M968 352V393Q968 415 946 415H151Q130 415 130 394V359" stroke="#bcf89e" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="334" y="390" width="422" height="46" fill="#0e1c19"/>
+  <path d="M968 352V393Q968 415 946 415H151Q130 415 130 394V359" stroke="#13784f" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="334" y="390" width="422" height="46" fill="#ffffff"/>
   <text x="545" y="421" class="chip" text-anchor="middle">Read fresh measurements after 15 physics steps</text>
 </svg>

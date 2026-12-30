@@ -124,6 +124,52 @@ function gallery() {
   const focusMeta = $('#focus-meta')
 
   let items = []
+  let hand = 'sharpa'
+  let background = 'sharpa'
+  let requestId = 0
+  const handButtons = all('[data-hand]')
+  const path = () => hand === 'et2' ? 'et2/' : ''
+  async function selectHand(next) {
+    const id = ++requestId
+    closeFocus()
+    clearGrid()
+    hand = next
+    items = []
+    activeDataset = 'ALL'
+    searchInput.value = ''
+    filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ds === 'ALL')))
+    handButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hand === next)))
+    statusEl.textContent = 'Loading motions…'
+    try {
+      if (hand === 'sharpa' && typeof SAMPLES === 'undefined') await loadData(dialog.dataset.script)
+      if (hand === 'et2' && typeof ET2_SAMPLES === 'undefined') await loadData('et2/samples.js')
+      if (id !== requestId || !dialog.open) return
+      items = hand === 'et2' ? ET2_SAMPLES : SAMPLES
+      for (const btn of filterBtns) {
+        const ds = btn.dataset.ds
+        const count = ds === 'ALL' ? items.length : items.filter(row => row[2] === ds).length
+        btn.querySelector('span').textContent = count
+        btn.hidden = !count
+      }
+      buildGrid()
+    } catch {
+      if (id === requestId) statusEl.textContent = 'Could not load. Select the hand to retry.'
+    }
+  }
+  handButtons.forEach(b => b.onclick = () => selectHand(b.dataset.hand))
+  for (const b of all('[data-wall]')) b.onclick = () => {
+    if (background === b.dataset.wall) return
+    background = b.dataset.wall
+    for (const tab of all('[data-wall]')) tab.setAttribute('aria-pressed', String(tab === b))
+    const base = background === 'et2' ? 'et2/wall' : 'wall'
+    wall.pause()
+    wall.removeAttribute('src')
+    wall.poster = base + '.webp'
+    wall.dataset.src = base + '.mp4'
+    wall.dataset.webm = base + '.webm'
+    wall.load()
+    sync()
+  }
   let activeDataset = 'ALL'
   let filtered = []
   let gridPlaying = !saveBandwidth && !prefersStill
@@ -138,8 +184,8 @@ function gallery() {
 
   function clipUrl(entry, focus = false) {
     const webm = focusVideo.canPlayType('video/webm; codecs="vp9"')
-    if (!webm || (focus && focusVideo.canPlayType('video/mp4'))) return SAMPLES_BASE + '../replays/' + entry[1] + '.mp4'
-    return SAMPLES_BASE + entry[1] + '.webm'
+    if (!webm || (focus && focusVideo.canPlayType('video/mp4'))) return path() + 'replays/' + entry[1] + '.mp4'
+    return path() + 'samples/' + entry[1] + '.webm'
   }
 
   function updateStatus() {
@@ -211,7 +257,7 @@ function gallery() {
   }, {root: grid, threshold: .5})
 
   function thumbnail(group) {
-    return SAMPLES_BASE + '../thumbs/' + group + '.webp'
+    return path() + 'thumbs/' + group + '.webp'
   }
 
   const more = new IntersectionObserver(entries => {
@@ -256,7 +302,7 @@ function gallery() {
     }
     focusIndex = idx
     const entry = filtered[idx]
-    focusTitle.textContent = '#' + entry[0] + ' · ' + entry[1]
+    focusTitle.textContent = (hand === 'et2' ? 'ET2 hand · #' : 'Sharpa hand · #') + entry[0] + ' · ' + entry[1]
     focusMeta.textContent = entry[2] + ' · ' + entry[3].toFixed(1) + ' s · peak ' + entry[4].toFixed(1) + ' cm / ' + entry[5].toFixed(1) + '°'
     focusVideo.src = clipUrl(entry, true)
     focusVideo.play().catch(() => {})
@@ -307,16 +353,10 @@ function gallery() {
     for (const trigger of all('[data-gallery]')) trigger.addEventListener('click', async () => {
       dialog.showModal()
       sync()
-      statusEl.textContent = 'Loading motions…'
-      try {
-        if (typeof SAMPLES === 'undefined') await loadData(dialog.dataset.script)
-        items = SAMPLES
-        if (dialog.open) buildGrid()
-      } catch {
-        statusEl.textContent = 'Could not load. Reopen to retry.'
-      }
+      await selectHand(trigger.dataset.gallery || background)
     })
     dialog.addEventListener('close', () => {
+      ++requestId
       closeFocus()
       clearGrid()
       sync()
@@ -352,7 +392,7 @@ function gallery() {
   $('#focus-prev').onclick = () => openFocus(focusIndex - 1)
   $('#focus-next').onclick = () => openFocus(focusIndex + 1)
   dialog.addEventListener('keydown', event => {
-    if (focusBox.hidden) return
+    if (focusBox.hidden || event.target === searchInput) return
     if (event.key === 'ArrowLeft' && focusIndex > 0) {
       event.preventDefault()
       openFocus(focusIndex - 1)
@@ -592,7 +632,7 @@ function localOptimization() {
 }
 
 function contactModes() {
-  const buttons = all('[data-mode]')
+  const buttons = all('.mode-jumps [data-mode]')
   function setup({frames}, seek) {
     const path = frames.filter((frame, i) => frame.state !== frames[i - 1]?.state)
     $('#mode-path').textContent = path.map(f => buttons[f.state].textContent).join(' → ')
@@ -1106,7 +1146,7 @@ function drawCloud(ctx, model, observed, frame, kind, phase) {
   const cy = kind === 'spoon' ? 326 : 300
   const screenX = (x, y) => cx + scale * (c * x + s * y)
   const screenY = (x, y, z) => cy - scale * ((c * y - s * x) * tilt + up * z)
-  ctx.fillStyle = '#0c1924'
+  ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, 800, 600)
   function points(data, rotation, color, size) {
     ctx.fillStyle = color
@@ -1120,12 +1160,12 @@ function drawCloud(ctx, model, observed, frame, kind, phase) {
       ctx.fillRect(screenX(x + dx, y + dy) - size / 2, screenY(x + dx, y + dy, z + dz) - size / 2, size, size)
     }
   }
-  if ($('#show-fit').checked) points(model, pose.rot, '#cc95ffba', cube ? 8 : 4.5)
-  if ($('#show-depth').checked) points(observed, null, '#67d1ff', cube ? 10 : 6)
+  if ($('#show-fit').checked) points(model, pose.rot, '#8f66d6a0', cube ? 8 : 4.5)
+  if ($('#show-depth').checked) points(observed, null, '#2b6c9f', cube ? 10 : 6)
   if ($('#show-pads').checked) {
-    ctx.strokeStyle = '#bcf89e'
+    ctx.strokeStyle = '#13784f'
     ctx.lineWidth = 4
-    ctx.fillStyle = '#122416b0'
+    ctx.fillStyle = '#ffffffb0'
     for (const [x, y, z] of frame.pads) {
       ctx.beginPath()
       ctx.arc(screenX(x, y), screenY(x, y, z), 13, 0, Math.PI * 2)
@@ -1133,7 +1173,7 @@ function drawCloud(ctx, model, observed, frame, kind, phase) {
       ctx.stroke()
     }
   }
-  ctx.fillStyle = '#d0e2ed'
+  ctx.fillStyle = '#4f555b'
   ctx.font = '25px system-ui'
   const length = scale * (cube ? 5 : 20)
   ctx.fillRect(30, 557, length, 3)
@@ -1229,7 +1269,7 @@ function graspReplay() {
       const ctx = button.querySelector('canvas').getContext('2d')
       ctx.clearRect(0, 0, 480, 116)
       if (!i && !j) return
-      ctx.fillStyle = ['#ffb66e', '#67d1ff', '#bcf89e'][j]
+      ctx.fillStyle = ['#b45a17', '#2b6c9f', '#13784f'][j]
       bins.forEach((v, k) => {
         if (v == null) return
         const h = Math.max(1, 110 * v / ceiling)
@@ -1372,7 +1412,7 @@ function distribution(chart, before, after, labels) {
       const bar = (offset, p, color) => '<rect x="' + (x(j) + offset) + '" y="' + y(p) +
         '" width="' + width + '" height="' + (96 - y(p)) + '" fill="' + color + '"/>'
       return '<g><title>' + labels[j] + ' · ' + before[j].toFixed(2) + '% → ' + value.toFixed(2) +
-        '%</title>' + bar(-width - .6, before[j], '#799099') + bar(.6, value, 'var(--mint)') + '</g>'
+        '%</title>' + bar(-width - .6, before[j], '#c3c8cc') + bar(.6, value, 'var(--mint)') + '</g>'
     }).join('') +
     [0, 5, labels.length - 1].map((i, j) =>
       '<text x="' + (j === 2 ? 359 : x(i)) + '" y="116" text-anchor="' +

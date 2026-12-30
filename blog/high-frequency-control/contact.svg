@@ -2,18 +2,18 @@
   <title id="title">Why contact is nonconvex</title>
   <desc id="desc">A two millimetre gap with zero normal force and a closed gap with two newtons of force are both feasible rigid contacts. Their midpoint has a one millimetre gap and one newton, which is infeasible.</desc>
   <style>
-    text{font:13px system-ui,sans-serif;fill:#bed3c8}
-    .label{font-weight:600;fill:#f2f8f0}
+    text{font:13px Inter,"Helvetica Neue",Arial,sans-serif;fill:#4f555b}
+    .label{font-weight:600;fill:#17191b}
   </style>
   <text x="13" y="18">Normal force (N)</text>
-  <path d="M45 55H268V232 M45 143.5H156.5V232" stroke="#3d554e" stroke-dasharray="3 5"/>
-  <path d="M45 33V232H315" stroke="#bcf89e" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M45 55L268 232" stroke="#a6c7ba" stroke-width="1.5" stroke-dasharray="5 5"/>
-  <circle cx="45" cy="55" r="6" fill="#bcf89e"/>
-  <circle cx="268" cy="232" r="6" fill="#bcf89e"/>
-  <path d="M149 136L164 151 M149 151L164 136" stroke="#f3ba79" stroke-width="3" stroke-linecap="round"/>
+  <path d="M45 55H268V232 M45 143.5H156.5V232" stroke="#d5d8db" stroke-dasharray="3 5"/>
+  <path d="M45 33V232H315" stroke="#13784f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M45 55L268 232" stroke="#8b9298" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <circle cx="45" cy="55" r="6" fill="#13784f"/>
+  <circle cx="268" cy="232" r="6" fill="#13784f"/>
+  <path d="M149 136L164 151 M149 151L164 136" stroke="#b45a17" stroke-width="3" stroke-linecap="round"/>
   <text x="63" y="48" class="label">Touching</text><text x="63" y="65">0 mm · 2 N</text>
-  <text x="181" y="131" style="fill:#f3ba79;font-weight:600">Invalid midpoint</text>
+  <text x="181" y="131" style="fill:#b45a17;font-weight:600">Invalid midpoint</text>
   <text x="181" y="149">1 mm · 1 N</text>
   <text x="258" y="197" class="label">Separate</text><text x="258" y="215">2 mm · 0 N</text>
   <text x="23" y="60">2</text><text x="23" y="148">1</text>
