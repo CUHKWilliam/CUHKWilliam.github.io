@@ -12,8 +12,8 @@
   <meta property="og:image" content="https://cuhkwilliam.github.io/blog/high-frequency-control/bottle-54.webp">
   <link rel="preload" href="../../fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="article.css?v=7">
-  <script defer src="article.js?v=6"></script>
+  <link rel="stylesheet" href="article.css?v=8">
+  <script defer src="article.js?v=7"></script>
 </head>
 <body>
 <main>
@@ -21,12 +21,12 @@
   <div class="hero">
     <header class="mast wrap">
       <a class="home" href="../../index.html"><span aria-hidden="true">←</span> Weiliang Tang</a>
-      <nav aria-label="In this article"><a href="#method">Method</a><a href="#compare">Results</a><a href="#demos">Demos</a><a class="repo" href="https://github.com/CUHKWilliam/online-est-opt-dex" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="In this article"><a href="#method">Method</a><a href="#compare">Results</a><button type="button" data-gallery aria-haspopup="dialog" aria-controls="gallery">Demos</button><a class="repo" href="https://github.com/CUHKWilliam/online-est-opt-dex" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></nav>
     </header>
     <div class="heading wrap">
       <h1>One online optimizer for&nbsp;both hands. <span>No policy training.</span></h1>
       <p class="deck">Every 50 milliseconds it estimates the physics of the grasp, tests plans for both hands in simulation and runs the best one. A Frontier LLM helped us build and tune it.</p>
-      <div class="hero-end">
+      <div class="hero-end" id="demos">
         <button class="jump" id="open-gallery" data-gallery type="button" aria-haspopup="dialog" aria-controls="gallery"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 20 20" fill="currentColor"><rect x="1" y="1" width="8" height="8" rx="1.8"/><rect x="11" y="1" width="8" height="8" rx="1.8"/><rect x="1" y="11" width="8" height="8" rx="1.8"/><rect x="11" y="11" width="8" height="8" rx="1.8"/></svg>Browse 1,184 rollouts</button>
         <a class="plain" href="#method">How it works</a>
       </div>
@@ -58,7 +58,6 @@
         Contents <span id="reading-section" hidden></span>
       </summary>
       <div class="chapters">
-        <a href="#demos">Demos</a>
         <a href="#method">Method</a>
         <a href="#compare">Results</a>
         <a href="#s2">S2-steerable control</a>
@@ -111,20 +110,6 @@
     <p class="gallery-foot">Selected successful MuJoCo runs from the development set. Open a motion to watch it at 2× speed.</p>
   </dialog>
 
-  <figure class="wide scenarios" id="demos">
-    <div class="fig-head">
-      <div><h3>Four complete runs, one from each dataset</h3></div>
-      <div class="arrows"><button class="action" id="prior" aria-label="Previous replay">←</button><span id="slide-number">1 / 4</span><button class="action" id="next" aria-label="Next replay">→</button></div>
-    </div>
-    <div id="slides" tabindex="0" aria-label="Swipe through four selected demonstrations">
-      <div><video muted playsinline controls preload="none" data-replay="dino" data-poster="dino.webp" aria-label="Pick up a toy dinosaur" data-src="dino.mp4" data-webm="dino.webm"></video><h3>HOT3D · Lift a toy dinosaur</h3><p>The right hand lifts the toy 81 cm above its starting position and sets it back down.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="laptop" data-poster="laptop.webp" aria-label="Lift a laptop by its edges" data-src="laptop.mp4" data-webm="laptop.webm"></video><h3>ARCTIC · Lift a laptop by its edges</h3><p>At 34.30 s the left hand is in Carry while the right is still in Engage. MPC scores their combined effect on the laptop.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="knife" data-poster="knife.webp" aria-label="Move a knife over a plate" data-src="knife.mp4" data-webm="knife.webm"></video><h3>TACO · Move a knife over a plate</h3><p>The knife rises and falls over the plate. The plate moves less than 2 mm vertically.</p></div>
-      <div><video muted playsinline controls preload="none" data-replay="pitcher" data-poster="pitcher.webp" aria-label="Tilt a container with both hands" data-src="pitcher.mp4" data-webm="pitcher.webm"></video><h3>OakInk2 · Tilt a container with both hands</h3><p>The fingers close around opposite sides of the container. Both hands hold it through the tilt and return it to the table.</p></div>
-    </div>
-    <figcaption>2× speed, with each hand’s recorded state below. We selected one successful development run per dataset and rendered the motion MuJoCo produced from the controller’s motor commands. The controller drove two Sharpa hands using known collision meshes and simulator-provided object poses, under CHORD’s tracking limits. The simulator and task selection differ from the published benchmark.</figcaption>
-    <button class="action demo-link" id="all-demos" data-gallery type="button">Browse 1,184 rollouts <span aria-hidden="true">→</span></button>
-  </figure>
   <div class="prose">
     <h2 id="idea">One controller, not one policy per motion</h2>
     <p>Reinforcement learning methods such as <a href="https://arxiv.org/html/2607.00033v3#S4.SS1">CHORD</a> and <a href="https://arxiv.org/html/2505.24853v1#A2.SS1">DexMachina</a> train a separate tracking policy for each bimanual demonstration. CHORD reports about two hours per sequence on a single L40S GPU.</p>

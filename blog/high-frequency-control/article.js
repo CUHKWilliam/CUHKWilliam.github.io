@@ -712,45 +712,6 @@ function planningSteps() {
   $('#open-forecast').onclick = () => { $('#forecast-detail').open = true }
 }
 
-// Per-hand mode transitions at 20 Hz, keyed by the corresponding replay.
-const replayStates = {
-  dino: {"poster":191,"hands":[[[0,"approach"]],[[0,"approach"],[49,"carry"],[357,"approach"]]]},
-  laptop: {"poster":686,"hands":[[[0,"approach"],[93,"engage"],[122,"carry"],[172,"engage"],[195,"approach"],[251,"engage"],[312,"carry"],[345,"approach"],[451,"engage"],[475,"carry"],[553,"engage"],[558,"approach"],[621,"engage"],[648,"carry"],[732,"approach"],[837,"engage"],[856,"approach"]],[[0,"approach"],[93,"engage"],[202,"approach"],[258,"engage"],[343,"carry"],[345,"approach"],[451,"engage"],[474,"carry"],[555,"engage"],[572,"approach"],[622,"engage"],[732,"approach"],[837,"engage"],[856,"approach"]]]},
-  knife: {"poster":162,"hands":[[[0,"approach"]],[[0,"approach"],[56,"carry"],[179,"approach"]]]},
-  pitcher: {"poster":522,"hands":[[[0,"approach"],[17,"carry"],[584,"approach"]],[[0,"approach"],[17,"engage"],[20,"carry"],[584,"approach"]]]}
-}
-
-function showHandStates(clip) {
-  const key = clip.dataset.replay
-  const record = replayStates[key]
-  const panel = document.createElement('div')
-  panel.className = 'hand-states'
-  panel.innerHTML = '<span>Left <b></b></span><time></time><span>Right <b></b></span>'
-  clip.after(panel)
-  const sides = panel.querySelectorAll('b')
-  const clock = panel.querySelector('time')
-  function update(tick) {
-    clock.textContent = (tick / 20).toFixed(2) + ' s'
-    record.hands.forEach((log, i) => {
-      const mode = log.findLast(([start]) => start <= tick)[1]
-      sides[i].textContent = mode[0].toUpperCase() + mode.slice(1)
-      sides[i].dataset.mode = mode
-    })
-  }
-  update(record.poster)
-  const showTime = () => update(Math.floor(clip.currentTime * 40 + 1e-5))
-  clip.addEventListener('seeked', showTime)
-  if (clip.requestVideoFrameCallback) {
-    const onFrame = (_, frame) => {
-      update(Math.round(frame.mediaTime * 40))
-      clip.requestVideoFrameCallback(onFrame)
-    }
-    clip.requestVideoFrameCallback(onFrame)
-  } else {
-    clip.addEventListener('timeupdate', showTime)
-  }
-}
-
 // Each decision contains 75 nominal frames, 100 stress-test frames and 50
 // frames of the executed command. Only the chosen pane moves during execution.
 function planReplay() {
@@ -1088,38 +1049,6 @@ function taskReplays(key, readings) {
   })
   bindSwipe(stage, delta => select(index + delta))
   paint()
-}
-
-function scenarios() {
-  const strip = $('#slides')
-  const clips = all('#slides video')
-  clips.forEach(showHandStates)
-  const index = () => Math.round(strip.scrollLeft / strip.clientWidth)
-  function go(step) {
-    const i = (index() + step + clips.length) % clips.length
-    strip.scrollTo({left: i * strip.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})
-  }
-  $('#prior').onclick = () => go(-1)
-  $('#next').onclick = () => go(1)
-  strip.onkeydown = event => {
-    if (event.target !== strip || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-    event.preventDefault()
-    go(event.key === 'ArrowRight' ? 1 : -1)
-  }
-  strip.onscroll = () => {
-    const active = index()
-    $('#slide-number').textContent = (active + 1) + ' / ' + clips.length
-  }
-  clips.forEach(clip => loopVideo(clip, .51))
-}
-
-function loopVideo(clip, threshold = .2) {
-  clip.loop = true
-  const loop = autoLoop(clip, () => attachVideo(clip).play().catch(error => {
-    if (error.name !== 'AbortError') loop.set(false)
-  }), () => clip.pause(), threshold)
-  clip.onpause = () => { if (loop.running && clip.paused) loop.set(false) }
-  clip.onplay = () => { if (!loop.running) loop.set(true) }
 }
 
 // Each triple is one measured or sampled point, in hundredths of a millimeter.
@@ -1572,7 +1501,6 @@ whenNear('.correction, .modes, .planning', () => {
   planningSteps()
 })
 planReplay()
-scenarios()
 articleContents()
 taskReplays('s2', steeringReadout())
 taskReplays('humanoid')
